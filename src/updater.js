@@ -67,7 +67,10 @@ async function resolveSource(link) {
     // /releases statt /releases/latest: „latest“ übergeht Beta-Versionen (Pre-release) – wie die Remote-App
     const liste = await fetch(`https://api.github.com/repos/${gh[1]}/${gh[2]}/releases?per_page=10`, { json: true, max: 4e6 });
     const re = new RegExp(`^${DRIVER_ID}-v?(\\d+\\.\\d+\\.\\d+)(?:-aarch64)?\\.tar\\.gz$`); // auch „-v0.9.0-aarch64“
-    const rel = (Array.isArray(liste) ? liste : []).find((r) => !r.draft && (r.assets || []).some((x) => re.test(x.name))) || {};
+    // höchste Version (inkl. Pre-release) statt der zuletzt erstellten – sicher auch bei nachträglich korrigierten Releases
+    const rel = (Array.isArray(liste) ? liste : []).filter((r) => !r.draft && (r.assets || []).some((x) => re.test(x.name)))
+      .map((r) => ({ r, v: re.exec(r.assets.find((x) => re.test(x.name)).name)[1] }))
+      .sort((a, b) => (newer(a.v, b.v) ? -1 : newer(b.v, a.v) ? 1 : 0))[0]?.r || {};
     const pkg = (rel.assets || []).find((a) => re.test(a.name));
     const sha = pkg && (rel.assets || []).find((a) => a.name === pkg.name + ".sha256");
     if (!pkg || !sha) throw new Error("GitHub: kein Paket mit .sha256 in der neuesten Veröffentlichung");

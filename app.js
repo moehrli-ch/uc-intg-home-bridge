@@ -66,7 +66,7 @@ cfg = {
   pin: newPin(), username: newMac(), advertiser: "ciao", box: "", // 0.9.0: Box-Adresse wird vom Blue-TV-Plugin übernommen
   homeSwitches: [{ n: 1, name: "Home 1" }],
   apiKey: "", actions: {}, links: {}, momentary: {}, webCode: "", webSecret: crypto.randomBytes(16).toString("hex"),
-  updateUrl: "https://github.com/moehrli-ch/uc-intg-apple-home-bridge", // 0.9.0: Updates über GitHub-Releases
+  updateUrl: "https://github.com/moehrli-ch/uc-intg-home-bridge", // 0.9.0: Updates über GitHub-Releases
   lang: "en", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
   // Blue TV an? null = noch unbekannt (wird beim API-Schlüssel erkannt); bestehende Installationen (vor 0.3.0) hatten es
   bluetvOn: Object.keys(cfg).length ? true : null,
@@ -84,16 +84,16 @@ const N = (key) => i18n.t(i18n.NAMES, key, L); // Name in Apple Home (Sprache be
 // ---------- HomeKit-Bridge ----------
 hap.HAPStorage.setCustomStoragePath(path.join(DIR, "hap"));
 const { Service: S, Characteristic: C } = hap;
-const BRIDGE_NAME = info.name?.en || "Apple Home Bridge";
+const BRIDGE_NAME = info.name?.en || "Home Bridge for Remote 3";
 const bridge = new hap.Bridge(BRIDGE_NAME, hap.uuid.generate("moehrli.applehome.test.bridge"));
 bridge.getService(S.AccessoryInformation)
-  .setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Apple Home Bridge")
+  .setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Home Bridge for Remote 3")
   .setCharacteristic(C.SerialNumber, cfg.username).setCharacteristic(C.FirmwareRevision, info.version);
 
 // Kennung (UUID) kommt nur vom key → Automationen bleiben, auch wenn sich Name oder Sprache ändern
 function accessory(name, key) {
   const a = new hap.Accessory(name, hap.uuid.generate("moehrli.applehome.test." + key));
-  a.getService(S.AccessoryInformation).setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Apple Home Bridge");
+  a.getService(S.AccessoryInformation).setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Home Bridge for Remote 3");
   bridge.addBridgedAccessory(a);
   return a;
 }
@@ -101,7 +101,11 @@ function accessory(name, key) {
 const usedNames = new Set([BRIDGE_NAME.toLowerCase()]);
 function uniqueName(wanted, suffix) {
   let name = wanted;
-  if (usedNames.has(name.toLowerCase())) { name = `${wanted} ${suffix}`; log(`Name „${wanted}“ schon vergeben → „${name}“`); }
+  // 0.3.5: ohne Zusatz „2“, „3“ … (vorher leerer Zusatz → „blue TV “ mit unsichtbarem Leerzeichen, für Siri gleich)
+  if (usedNames.has(name.toLowerCase())) {
+    let k = 2; name = `${wanted} ${suffix || k}`;
+    while (usedNames.has(name.toLowerCase())) name = `${wanted} ${suffix || ""} ${++k}`.replace(/\s+/g, " ");
+    log(`Name „${wanted}“ schon vergeben → „${name}“`); }
   usedNames.add(name.toLowerCase());
   return name;
 }
@@ -141,6 +145,9 @@ const EV = {
 };
 const adSensor = BT ? accessory(uniqueName(N("adSensor"), ""), "adrunning").addService(S.OccupancySensor, N("adSensor")) : noop;
 adSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (state.ad ? 1 : 0));
+// 0.3.7: Sensor „Spielfilm läuft“ – Sendungsart von Blue TV ab 0.5.3 (http://127.0.0.1:9556/now, Beta 9558: film true/false)
+const filmSensor = BT ? accessory(uniqueName(N("filmSensor"), "2"), "filmsensor").addService(S.OccupancySensor, N("filmSensor")) : noop;
+filmSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (bt.film ? 1 : 0));
 const pausedSensor = BT ? accessory(uniqueName(N("pausedSensor"), "2"), "pausedsensor").addService(S.OccupancySensor, N("pausedSensor")) : noop;
 pausedSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (bt.stable === "paused" ? 1 : 0));
 
@@ -173,7 +180,7 @@ const btFn = {}; // id → { f, sv }
 for (const f of cfg.expose) {
   const base = remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name);
   // Blue-TV-Funktionen bekommen „Blue TV“ vorne, damit Siri sie von anderen unterscheidet
-  const name = uniqueName(f.intg?.startsWith("bluetv_swisscom") && !/^blue tv/i.test(base) ? `Blue TV ${base}` : base, "");
+  const name = uniqueName(f.intg?.startsWith("bluetv_swisscom") && !/^blue tv/i.test(base) ? `Blue TV ${base}` : base, N({ activity: "kindActivity", macro: "kindMacro" }[f.kind] || "kindFunction"));
   const stateful = STATEFUL.has(f.kind);
   const sv = accessory(name, "fn:" + f.id).addService(S.Switch, name);
   sv.getCharacteristic(C.On)
@@ -286,8 +293,35 @@ setInterval(() => {
 }, 10000).unref();
 
 // Blue TV lesen: Zustand (PLAYING/PAUSED) und zweite Zeile („… · Werbung noch 2:13“, „… · Pflicht-Werbung 0:20“)
-const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: null, stTimer: null };
+const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: null, stTimer: null, title: null, film: false, kind: null };
+// Sendungsart nur beim Sendungswechsel fragen (Katalog antwortet nach ein paar Sekunden) – kein Dauer-Abfragen (Akku)
+let nowTimers = [];
+function bluetvNowPort() { return cfg.bluetvEntity.startsWith("bluetv_swisscom_beta.") ? 9558 : 9556; }
+function fetchNow() {
+  return new Promise((ok) => {
+    require("http").get(`http://${process.env.BLUETV_NOW_HOST || "127.0.0.1"}:${bluetvNowPort()}/now`, { timeout: 3000 }, (res) => {
+      let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => { try { ok(JSON.parse(t)); } catch { ok(null); } });
+    }).on("error", () => ok(null)).on("timeout", function () { this.destroy(); ok(null); });
+  });
+}
+function setFilm(on, why) {
+  if (bt.film === on) return;
+  bt.film = on; filmSensor.updateCharacteristic(C.OccupancyDetected, on ? 1 : 0);
+  log(`Blue TV → Apple Home: ${i18n.t(i18n.NAMES, "filmSensor", "de")} ${on ? "an" : "aus"} (${why})`);
+}
+function checkKind() {
+  for (const t of nowTimers) clearTimeout(t);
+  nowTimers = [1500, 5000, 12000, 30000].map((ms) => setTimeout(async () => {
+    const n = await fetchNow();
+    if (!n) return; // Blue TV ohne /now (vor 0.5.3) oder nicht erreichbar
+    bt.kind = n.active ? n.kind : null;
+    setFilm(!!(n.active && n.film), `${n.title || "–"} · ${n.kind || "?"}`);
+    if (n.kind || !n.active) { for (const x of nowTimers) clearTimeout(x); nowTimers = []; }
+  }, ms));
+}
 function evalBluetv(a) {
+  const title = a.media_title || "";
+  if (title !== bt.title) { bt.title = title; checkKind(); }
   bt.st = a.state || ""; bt.line = a.media_artist || "";
   const active = bt.st === "PLAYING" || bt.st === "PAUSED";
   const ad = active && /(^|·\s)(Werbung noch|Pflicht-Werbung)\b/.test(bt.line);
@@ -570,7 +604,7 @@ require("http").createServer(async (req, res) => {
       switches: Object.entries(homeSw).map(([n, h]) => ({ n: +n, name: h.name, on: !!state.home[n], action: cfg.actions[n] || { on: "", off: "" }, link: cfg.links[n] || "", momentary: !!cfg.momentary[n] })),
       keys: BT ? BOX_KEYS : {}, targets: await getTargets(refresh), log: logTail(40), live: live.connected,
       bluetvOn: BT, bluetvFound: fns.bluetv,
-      bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad, forced: bt.forced, events: lastEvents, players: fns.players },
+      bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad, forced: bt.forced, film: bt.film, kind: bt.kind, events: lastEvents, players: fns.players },
       expose: cfg.expose.map((f) => f.id),
       functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name) })),
       setupURI: bridge.setupURI(),
@@ -667,7 +701,7 @@ require("http").createServer(async (req, res) => {
       momentary: Object.keys(cfg.momentary).length, expose: cfg.expose.map((f) => `${f.kind}:${f.entity}`),
       log: logTail(300).map(redact),
     };
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="apple-home-bridge-diagnose-${new Date().toISOString().slice(0, 10)}.json"` });
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="home-bridge-diagnose-${new Date().toISOString().slice(0, 10)}.json"` });
     return res.end(JSON.stringify(d, null, 2));
   }
   if (u.pathname === "/info") {

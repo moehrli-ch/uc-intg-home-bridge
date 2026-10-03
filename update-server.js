@@ -11,23 +11,25 @@ const os = require("os");
 
 const PORT = +process.env.PORT || 8770;
 const DIST = path.join(__dirname, "dist");
-const PKG = /^applehome_(test|bridge)-v?[\d.]+(-aarch64)?\.tar\.gz$/; // 0.9.0: auch öffentliche Pakete
+const PKG = /^(applehome_test|applehome_bridge|remote_home_bridge)-v?[\d.]+(-aarch64)?\.tar\.gz$/; // 0.9.0: auch öffentliche Pakete
 
-function latestFile() {
-  return fs.readdirSync(DIST).filter((f) => PKG.test(f) && fs.existsSync(path.join(DIST, f + ".sha256")))
+// 0.9.2: Pfad pro Kennung, z. B. http://<Mac>:8770/remote_home_bridge/ – sonst bekäme die Test-Version das öffentliche Paket
+function latestFile(id) {
+  return fs.readdirSync(DIST).filter((f) => PKG.test(f) && (!id || f.startsWith(id + "-")) && fs.existsSync(path.join(DIST, f + ".sha256")))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).pop();
 }
 
 http.createServer((req, res) => {
-  const name = decodeURIComponent((req.url || "").split("?")[0].replace(/^\/+/, ""));
+  let name = decodeURIComponent((req.url || "").split("?")[0].replace(/^\/+/, ""));
+  const m = /^([a-z_]+)\/(.*)$/.exec(name); const id = m ? m[1] : null; if (m) name = m[2];
   if (name === "latest.json") {
-    const f = latestFile();
+    const f = latestFile(id || "applehome_test"); // ohne Pfad: wie bisher die Test-Version
     console.log(new Date().toISOString(), req.socket.remoteAddress, "fragt neueste Version:", f);
     res.writeHead(f ? 200 : 404, { "Content-Type": "application/json" });
     res.end(JSON.stringify(f ? { version: /-v?(\d+\.\d+\.\d+)(-aarch64)?\.tar\.gz$/.exec(f)[1], file: f } : {}));
     return;
   }
-  if (!/^applehome_(test|bridge)-v?[\d.]+(-aarch64)?\.tar\.gz(\.sha256)?$/.test(name) || !fs.existsSync(path.join(DIST, name))) {
+  if (!/^(applehome_test|applehome_bridge|remote_home_bridge)-v?[\d.]+(-aarch64)?\.tar\.gz(\.sha256)?$/.test(name) || !fs.existsSync(path.join(DIST, name))) {
     res.writeHead(404); res.end("nicht gefunden"); return;
   }
   console.log(new Date().toISOString(), req.socket.remoteAddress, "holt", name);

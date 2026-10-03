@@ -56,3 +56,9 @@ new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) =>
   clients.add(ws); ws.on("close", () => clients.delete(ws));
 });
 srv.listen(8799, () => console.log("Schein-Remote auf Port 8799"));
+// Blue-TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)
+http.createServer((req, res) => {
+  const a = E["bluetv_swisscom.main.bluetv"].attributes;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify({ active: true, title: a.media_title || "", playing: a.state === "PLAYING", film: !!a._film, kind: a._film ? "film" : "news", genre: a._film ? ["100.109"] : ["700.701"] }));
+}).listen(9556, () => console.log("Schein-Blue-TV /now auf Port 9556"));

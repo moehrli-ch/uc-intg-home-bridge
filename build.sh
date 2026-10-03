@@ -1,13 +1,13 @@
 #!/bin/bash
 # Baut das Paket für die Remote 3 / Remote Two.
 #   ./build.sh                 → privates Test-Paket dist/applehome_test-<version>.tar.gz (mit Box-Schlüssel, nie weitergeben)
-#   ./build.sh --public 0.9.0  → öffentliches Paket dist/applehome_bridge-v0.9.0-aarch64.tar.gz (ohne Box-Schlüssel)
+#   ./build.sh --public 0.9.2  → öffentliches Paket dist/remote_home_bridge-v0.9.2-aarch64.tar.gz (ohne Box-Schlüssel)
 # Installation: Web-Konfigurator → Integrationen → Hinzufügen → Eigene installieren (nur beim ersten Mal, danach Selbst-Update)
 set -e
 cd "$(dirname "$0")"
 NODE=${NODE:-$(command -v node || echo ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node)}
 if [ "$1" = "--public" ]; then
-  PUBLIC=1; V="$2"; ID=applehome_bridge; FILE="$ID-v$V-aarch64.tar.gz"
+  PUBLIC=1; V="$2"; ID=remote_home_bridge; FILE="$ID-v$V-aarch64.tar.gz"
   [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FEHLER: Version angeben, z. B. ./build.sh --public 0.9.0"; exit 1; }
 else
   PUBLIC=0; V=$(grep -m1 '"version"' driver.json | sed -E 's/.*"([0-9.]+)".*/\1/'); ID=applehome_test; FILE="$ID-$V.tar.gz"
@@ -22,12 +22,12 @@ if [ $PUBLIC = 1 ]; then
   "$NODE" -e '
     const fs = require("fs"); const [v] = process.argv.slice(1);
     const d = JSON.parse(fs.readFileSync("driver.json", "utf8"));
-    d.driver_id = "applehome_bridge"; d.version = v;
-    for (const l of Object.keys(d.name)) d.name[l] = l === "de" ? "Apple-Home-Bridge" : "Apple Home Bridge";
+    d.driver_id = "remote_home_bridge"; d.version = v; // 0.9.2: vorher applehome_bridge (Rechts-Check: kein „Apple“ im Namen)
+    for (const l of Object.keys(d.name)) d.name[l] = "Home Bridge for Remote 3";
     d.release_date = new Date().toISOString().slice(0, 10);
     fs.writeFileSync("dist/pkg/driver.json", JSON.stringify(d, null, 2) + "\n");
-    const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.name = "uc-intg-apple-home-bridge"; p.version = v;
-    p.description = "Apple Home (HomeKit) bridge for the Unfolded Circle Remote 3 / Remote Two"; p.license = "MIT";
+    const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.name = "uc-intg-home-bridge"; p.version = v;
+    p.description = "Home Bridge for Remote 3 – HomeKit bridge for Apple Home (unofficial, not certified)"; p.license = "MIT";
     fs.writeFileSync("dist/pkg/bin/package.json", JSON.stringify(p, null, 2) + "\n");' "$V"
   cp dist/pkg/driver.json dist/pkg/bin/
   for f in LICENSE THIRD_PARTY_NOTICES.md; do [ -f "$f" ] && cp "$f" dist/pkg/bin/; done

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.9.2 – 2026-10-03
+- New name **Home Bridge for Remote 3** (for Apple Home – unofficial, not certified). Apple does not allow its name as part
+  of another product name. New integration ID `remote_home_bridge` (was `applehome_bridge`) and repository
+  `uc-intg-home-bridge` – betas 0.9.0/0.9.1 do not update to it automatically, please install 0.9.2 once
+- Texts written for first-time users: "web configurator PIN" with where to find it, you never type a key
+- Duplicate names get a readable suffix ("blue TV activity" instead of an invisible space)
+- Update search takes the highest version incl. pre-releases
+- New sensor **Movie playing** (with the blue TV integration 0.5.3+): on while a feature film runs – e.g. dim the lights
+- *Deutsch:* neuer Name „Home Bridge for Remote 3“ (Rechtliches), neue Kennung, verständlichere Texte, eindeutige Namen,
+  neuer Sensor „Spielfilm läuft“ (mit Blue TV ab 0.5.3)
+
 ## 0.9.1 – 2026-10-03
 - Configurator easier to understand: "Getting started" card (pair → connect to the remote → choose functions) with
   ticks, "Connect to the remote" instead of "API key", technical settings folded under "More settings"

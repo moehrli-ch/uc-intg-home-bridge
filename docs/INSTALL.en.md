@@ -1,4 +1,4 @@
-# Apple Home Bridge – Installation
+# Home Bridge for Remote 3 – Installation
 
 *Unofficial – not made by Unfolded Circle, not HomeKit certified. Status: beta.*
 
@@ -10,7 +10,7 @@ Brings activities, macros and switches of your remote into **Apple Home** – co
 - The **web configurator PIN** of the remote
 
 ## Installation
-1. Download `applehome_bridge-v<version>-aarch64.tar.gz` from **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Download `remote_home_bridge-v<version>-aarch64.tar.gz` from **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Web configurator of the remote → **Integrations → Add new → Install custom** → choose the file.
 3. Finish the setup with **Next** – it shows the pairing code and the configurator address. Updates come from GitHub automatically (preset).
 

@@ -1,4 +1,4 @@
-# Apple Home Bridge – Installation
+# Home Bridge for Remote 3 – Installation
 
 *Non officiel – pas réalisé par Unfolded Circle, non certifié HomeKit. Statut : bêta.*
 
@@ -10,7 +10,7 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 - Le **PIN du configurateur web** de la télécommande
 
 ## Installation
-1. Télécharger `applehome_bridge-v<version>-aarch64.tar.gz` sous **Releases** : https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Télécharger `remote_home_bridge-v<version>-aarch64.tar.gz` sous **Releases** : https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Configurateur web → **Intégrations → Ajouter → Installer une intégration personnalisée** → choisir le fichier.
 3. Terminer la configuration avec **Suivant** – elle affiche le code d'appairage et l'adresse du configurateur. Les mises à jour viennent automatiquement de GitHub (préréglé).
 

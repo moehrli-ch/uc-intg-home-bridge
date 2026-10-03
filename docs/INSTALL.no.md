@@ -1,4 +1,4 @@
-# Apple Home Bridge – Installasjon
+# Home Bridge for Remote 3 – Installasjon
 
 *Uoffisiell – ikke laget av Unfolded Circle, ikke HomeKit-sertifisert. Status: beta.*
 
@@ -10,7 +10,7 @@ Tar aktiviteter, makroer og brytere fra fjernkontrollen inn i **Apple Hjem** –
 - **PIN-koden til webkonfiguratoren**
 
 ## Installasjon
-1. Last ned `applehome_bridge-v<versjon>-aarch64.tar.gz` under **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Last ned `remote_home_bridge-v<versjon>-aarch64.tar.gz` under **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webkonfiguratoren → **Integrasjoner → Legg til → Installer egendefinert** → velg filen.
 3. Fullfør oppsettet med **Neste** – det viser paringskoden og konfiguratorens adresse. Oppdateringer kommer automatisk fra GitHub (forhåndsinnstilt).
 

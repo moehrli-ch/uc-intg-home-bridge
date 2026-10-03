@@ -1,4 +1,4 @@
-# Apple Home Bridge – Installatie
+# Home Bridge for Remote 3 – Installatie
 
 *Onofficieel – niet gemaakt door Unfolded Circle, niet HomeKit-gecertificeerd. Status: bèta.*
 
@@ -10,7 +10,7 @@ Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Appl
 - De **pincode van de webconfigurator**
 
 ## Installatie
-1. Download `applehome_bridge-v<versie>-aarch64.tar.gz` bij **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Download `remote_home_bridge-v<versie>-aarch64.tar.gz` bij **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webconfigurator → **Integraties → Toevoegen → Aangepaste installeren** → kies het bestand.
 3. De instelling afronden met **Volgende** – die toont de koppelcode en het adres van de configurator. Updates komen automatisch van GitHub (vooraf ingesteld).
 

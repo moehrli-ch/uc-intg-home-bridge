@@ -1,4 +1,4 @@
-# Apple Home Bridge – telepítés
+# Home Bridge for Remote 3 – telepítés
 
 *Nem hivatalos – nem az Unfolded Circle készítette, nincs HomeKit-tanúsítvány. Állapot: béta.*
 
@@ -10,7 +10,7 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 - A távirányító **webes konfigurátorának PIN-kódja**
 
 ## Telepítés
-1. Töltsd le az `applehome_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Töltsd le az `remote_home_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webes konfigurátor → **Integrációk → Hozzáadás → Egyéni telepítése** → válaszd ki a fájlt.
 3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a konfigurátor címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
 

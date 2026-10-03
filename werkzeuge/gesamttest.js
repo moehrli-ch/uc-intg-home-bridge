@@ -48,7 +48,7 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
     const main = chars.find((ch) => /^(On|Programmable Switch Event|Occupancy Detected)$/.test(ch.description));
     if (main) map[name] = `${a.aid}.${main.iid}`;
   }
-  check(Object.keys(map).length === 15, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
+  check(Object.keys(map).length === 16, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
   const rev = Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
   let ev = [];
   const c2 = new HttpClient(cfg.username, "127.0.0.1", 51826, pd);
@@ -70,6 +70,10 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
   ev = []; await push(BT, { media_artist: "8 RTL · Pflicht-Werbung 0:20" }); await sleep(2800);
   check(got(N("forced"), 0), "Pflicht-Werbung → Taste");
   await push(BT, { media_artist: "8 RTL · Replay" }); await sleep(600);
+  ev = []; await push(BT, { media_title: "Ziemlich beste Freunde", _film: true }); await sleep(2500);
+  check(got(N("filmSensor"), 1), "Spielfilm beginnt → Sensor „Spielfilm läuft“ an");
+  ev = []; await push(BT, { media_title: "Tagesschau", _film: false }); await sleep(2500);
+  check(got(N("filmSensor"), 0), "Nachrichten → Sensor „Spielfilm läuft“ aus");
   const fn = (re) => Object.keys(map).find((k) => re.test(k));
   ev = []; await c.setCharacteristics({ [map[fn(/Blue TV (Werbung überspringen|Skip ads)$/)]]: false }); await sleep(900);
   check(ev.some((x) => /Blue TV (Werbung überspringen|Skip ads)=0/.test(x)), "Auto-Skip aus Apple Home ausschalten → Zustand kommt zurück");

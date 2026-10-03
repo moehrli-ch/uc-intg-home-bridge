@@ -278,6 +278,7 @@ function renderBluetv() {
   const st = b.state === "playing" ? t("stPlaying") : b.state === "paused" ? t("stPaused") : t("stOff");
   $("btLive").innerHTML = !S.apiKey ? `<span class="hint" style="margin:0">${esc(t("stNoKey"))}</span>`
     : `<span><span class="dot ${S.live ? "ok" : "warn"}"></span>${esc(st)}</span>`
+      + (b.film ? `<span class="pill" style="background:var(--accent)">🎬 ${esc(t("filmNow"))}</span>` : "")
       + (b.ad ? `<span class="pill">${esc(b.forced ? t("adForced") : t("adRunning"))}</span>` : "")
       + (b.line ? `<span class="sub">${esc(b.line)}</span>` : "")
       + (b.events.length ? `<span class="sub">${b.events.map(esc).join(" · ")}</span>` : "");

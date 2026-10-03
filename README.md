@@ -1,8 +1,9 @@
-# Apple Home Bridge for the Unfolded Circle Remote 3 / Remote Two
+# Home Bridge for Remote 3 – for Apple Home
 
-[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-apple-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) [![Buy me a coffee](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/moehrli)
+[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) [![Buy me a coffee](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/moehrli)
 
-**Unofficial – not made, certified or supported by Unfolded Circle or Apple.** Status: **beta** (0.9.x).
+**For Apple Home – unofficial, not certified.** Not made or supported by Unfolded Circle or Apple. Works on the Remote 3
+(tested) and the Remote Two (not tested yet). Status: **beta** (0.9.x).
 
 Brings your Unfolded Circle remote into **Apple Home** – a small HomeKit bridge that runs **as an integration on the remote
 itself**. No Homebridge, no extra computer, no cloud, no account.
@@ -23,7 +24,7 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 - **Push button mode** for scenes (turns itself off after 1 s), e.g. *"Living room Northern Lights"*.
 - **Optional – Swisscom blue TV** (only if the [blue TV integration](https://github.com/moehrli-ch/uc-intg-swisscom-bluetv)
   is installed; detected automatically): buttons *Ad starts*, *Ad over*, *Mandatory ad starts*, *Pause starts*,
-  *Playing again*, sensors *Ad running*, *Blue TV paused*, and a *Blue TV* play/pause switch – e.g.
+  *Playing again*, sensors *Ad running*, *Blue TV paused*, *Movie playing* (blue TV 0.5.3+), and a *Blue TV* play/pause switch – e.g.
   **pause → hallway light on**, **ad → lights brighter**.
 - Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
   updates, log; optional access code.
@@ -39,12 +40,12 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 
 ## Installation
 
-1. Download `applehome_bridge-v<version>-aarch64.tar.gz` from the [Releases](../../releases).
+1. Download `remote_home_bridge-v<version>-aarch64.tar.gz` from the [Releases](../../releases).
 2. Web configurator of the remote → **Integrations → Add new → Install custom** → choose the file.
 3. Setup: the page shows the **pairing code** and the address of the configurator. Click *Next*.
 4. Open **`http://<IP of your remote>:9561`** (type `http://`).
 5. **Pair:** iPhone → Home app → **+ → Add Accessory** → scan the **QR code** shown in the configurator
-   (or *More options* → *Apple Home Bridge* → enter the code). Confirm *Add anyway* (uncertified accessory).
+   (or *More options* → *Home Bridge for Remote 3* → enter the code). Confirm *Add anyway* (uncertified accessory).
 6. Configurator → **Settings → Connection to the remote**: enter the **web configurator PIN** (number code, shown on the
    remote under *Settings → Web configurator*) → **Connect to the remote**. The plugin creates its own access key – you
    never have to type a key; the PIN is not stored. Needed for activities, macros, switches of other integrations and blue TV.
@@ -59,6 +60,7 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
   Home app: Automation → *An accessory is controlled* → *Lamp TV* turns on → your lamp on (and a second one for off).
 - **Scene / colours:** home switch *Northern Lights* as *push button* → automation *turns on* → scene *Northern Lights*.
 - **Blu-ray → blinds down:** home switch *Blu-ray running*, *Follows activity* = Blu-ray → automation → blinds close.
+- **Movie starts → lights dimmed:** *A sensor detects something* → *Movie playing* → lights 20 %.
 - **blue TV pause → hallway light on:** *A sensor detects something* → *Blue TV paused* → light on;
   *stops detecting* → light off.
 
@@ -109,7 +111,7 @@ Apple, Apple Home, HomeKit and Siri are trademarks of Apple Inc.
 <a name="deutsch"></a>
 ## Deutsch – Kurzanleitung
 
-Die **Apple-Home-Bridge** bringt deine Unfolded-Circle-Remote in **Apple Home** – als Integration direkt auf der Remote,
+Die **Home Bridge for Remote 3** bringt deine Unfolded-Circle-Remote in **Apple Home** – als Integration direkt auf der Remote,
 ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 
 - **Aktivitäten, Makros, Schalter** der Remote in Apple Home und bei Siri („Hey Siri, schalte Blu-ray ein“).

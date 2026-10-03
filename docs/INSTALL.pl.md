@@ -1,4 +1,4 @@
-# Apple Home Bridge – instalacja
+# Home Bridge for Remote 3 – instalacja
 
 *Nieoficjalne – nie jest produktem Unfolded Circle, bez certyfikatu HomeKit. Status: beta.*
 
@@ -10,7 +10,7 @@ Przenosi aktywności, makra i przełączniki pilota do **Apple Dom** – sterowa
 - **PIN konfiguratora webowego** pilota
 
 ## Instalacja
-1. Pobierz `applehome_bridge-v<wersja>-aarch64.tar.gz` z **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+1. Pobierz `remote_home_bridge-v<wersja>-aarch64.tar.gz` z **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Konfigurator webowy → **Integracje → Dodaj → Zainstaluj własną** → wybierz plik.
 3. Zakończ konfigurację przyciskiem **Dalej** – pokaże kod parowania i adres konfiguratora. Aktualizacje przychodzą automatycznie z GitHuba (ustawione domyślnie).
 

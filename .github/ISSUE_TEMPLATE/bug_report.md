@@ -4,7 +4,7 @@ about: Something does not work as expected
 labels: bug
 ---
 
-**Version** of the Apple Home Bridge (configurator, top):
+**Version** of the Home Bridge for Remote 3 (configurator, top):
 **Remote:** Remote 3 / Remote Two, firmware:
 **Apple Home hub:** Apple TV / HomePod, iOS/tvOS version:
 **blue TV integration installed?** yes / no
