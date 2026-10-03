@@ -20,7 +20,7 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 3. „Nem tanúsított kiegészítő” → **Hozzáadás mindenképp** → válassz szobát → Kész.
 
 ## Funkciók kiválasztása
-Konfigurátor → **Beállítások** → add meg: **Távirányító PIN** → **API-kulcs létrehozása** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Mentés**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
+Konfigurátor → **Beállítások** → add meg: **A webes konfigurátor PIN-kódja** (számkód, a távirányítón: Beállítások → Webes konfigurátor) → **Csatlakozás a távirányítóhoz** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Mentés**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
 
 ## Frissítések
 Konfigurátor → **Beállítások** → **Frissítés telepítése** (vagy a távirányítón: integráció → beállítás indítása → „Frissítés telepítése most”). **Soha ne töltsd fel újra** – különben megszűnik a párosítás az Apple Otthonnal.

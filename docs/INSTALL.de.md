@@ -20,7 +20,7 @@ Bringt Aktivitäten, Makros und Schalter deiner Remote in **Apple Home** – ste
 3. Hinweis „nicht zertifiziert“ → **Trotzdem hinzufügen** → Raum wählen → Fertig.
 
 ## Funktionen wählen
-Konfigurator → **Einstellungen** → **Remote-PIN** eingeben → **API-Schlüssel erzeugen** (einmal, die PIN wird nicht gespeichert). Dann unter **Funktionen** Aktivitäten, Makros und Schalter ankreuzen → **Speichern**. Eigene Home-Schalter für Remote-Tasten legst du unter **Schalter** an.
+Konfigurator → **Einstellungen** → **PIN des Web-Konfigurators** (Zahlencode, steht auf der Remote unter Einstellungen → Web-Konfigurator) eingeben → **Mit der Remote verbinden** (einmal, die PIN wird nicht gespeichert). Dann unter **Funktionen** Aktivitäten, Makros und Schalter ankreuzen → **Speichern**. Eigene Home-Schalter für Remote-Tasten legst du unter **Schalter** an.
 
 ## Updates
 Konfigurator → **Einstellungen** → **Update installieren** (oder auf der Remote: Integration → Setup starten → Häkchen „Update jetzt installieren“). **Nie neu hochladen** – sonst geht die Kopplung mit Apple Home verloren.

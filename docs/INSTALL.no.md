@@ -20,7 +20,7 @@ Tar aktiviteter, makroer og brytere fra fjernkontrollen inn i **Apple Hjem** –
 3. «Ikke-sertifisert tilbehør» → **Legg til likevel** → velg rom → Ferdig.
 
 ## Velg funksjoner
-Konfigurator → **Innstillinger** → skriv inn **Fjernkontrollens PIN** → **Opprett API-nøkkel** (én gang, PIN lagres ikke). Kryss deretter av aktiviteter, makroer og brytere under **Funksjoner** → **Lagre**. Egne brytere for knappene lager du under **Brytere**.
+Konfigurator → **Innstillinger** → skriv inn **Webkonfiguratorens PIN** (tallkode, vises på fjernkontrollen under Innstillinger → Webkonfigurator) → **Koble til fjernkontrollen** (én gang, PIN lagres ikke). Kryss deretter av aktiviteter, makroer og brytere under **Funksjoner** → **Lagre**. Egne brytere for knappene lager du under **Brytere**.
 
 ## Oppdateringer
 Konfigurator → **Innstillinger** → **Installer oppdatering** (eller på fjernkontrollen: integrasjon → start oppsett → kryss av "Installer oppdatering nå"). **Last aldri opp på nytt** – da går paringen med Apple Hjem tapt.

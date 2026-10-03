@@ -20,7 +20,7 @@ Leva atividades, macros e interruptores do comando para a **Apple Casa** – con
 3. «Acessório não certificado» → **Adicionar mesmo assim** → escolher divisão → Concluído.
 
 ## Escolher funções
-Configurador → **Definições** → introduzir o **PIN do comando** → **Criar chave API** (uma vez, o PIN não é guardado). Depois marcar atividades, macros e interruptores em **Funções** → **Guardar**. Os teus interruptores para as teclas criam-se em **Interruptores**.
+Configurador → **Definições** → introduzir o **PIN do configurador web** (código numérico, no comando em Definições → Configurador web) → **Ligar ao comando** (uma vez, o PIN não é guardado). Depois marcar atividades, macros e interruptores em **Funções** → **Guardar**. Os teus interruptores para as teclas criam-se em **Interruptores**.
 
 ## Atualizações
 Configurador → **Definições** → **Instalar atualização** (ou no comando: integração → iniciar configuração → marcar «Instalar atualização agora»). **Nunca voltar a carregar o pacote** – perde-se o emparelhamento com a Apple Casa.

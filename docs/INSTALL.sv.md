@@ -20,7 +20,7 @@ Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** 
 3. ”Ej certifierat tillbehör” → **Lägg till ändå** → välj rum → Klar.
 
 ## Välj funktioner
-Konfigurator → **Inställningar** → ange **Fjärrkontrollens PIN** → **Skapa API-nyckel** (en gång, PIN sparas inte). Kryssa sedan i aktiviteter, makron och brytare under **Funktioner** → **Spara**. Egna brytare för knapparna skapar du under **Brytare**.
+Konfigurator → **Inställningar** → ange **Webbkonfiguratorns PIN** (sifferkod, visas på fjärrkontrollen under Inställningar → Webbkonfigurator) → **Anslut till fjärrkontrollen** (en gång, PIN sparas inte). Kryssa sedan i aktiviteter, makron och brytare under **Funktioner** → **Spara**. Egna brytare för knapparna skapar du under **Brytare**.
 
 ## Uppdateringar
 Konfigurator → **Inställningar** → **Installera uppdatering** (eller på fjärrkontrollen: integration → starta inställning → kryssa i "Installera uppdateringen nu"). **Ladda aldrig upp igen** – då förloras parkopplingen med Apple Hem.

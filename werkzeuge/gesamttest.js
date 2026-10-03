@@ -12,22 +12,30 @@ const CFG = path.join(process.argv[2], "applehome-test.json");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const req = (method, url, body) => new Promise((ok, no) => {
   const r = http.request(url, { method, headers: { "Content-Type": "application/json" } }, (res) => { let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => { try { ok(JSON.parse(t)); } catch { ok(t); } }); });
-  r.on("error", no); if (body) r.write(JSON.stringify(body)); r.end();
+  r.on("error", no); r.on("response", (res) => res.on("error", no)); if (body) r.write(JSON.stringify(body)); r.end();
 });
 const P = "http://127.0.0.1:9561";
 const push = (id, a) => req("GET", `http://127.0.0.1:8799/mock/push?id=${id}&a=${encodeURIComponent(JSON.stringify(a))}`);
-const waitUp = async () => { await sleep(3000); for (let i = 0; i < 30; i++) { try { await req("GET", P + "/info"); return; } catch { await sleep(500); } } };
+// wartet auf den Neustart: neuer Prozess = Laufzeit kleiner als beim Auslösen (+ vergangene Zeit)
+const startOf = async () => { const x = await req("GET", P + "/info"); return Date.now() - x.uptime_s * 1000; };
+const waitUp = async (before) => {
+  for (let i = 0; i < 80; i++) {
+    try { if ((await startOf()) > before + 1500) { await sleep(800); return; } } catch { /* gerade weg */ }
+    await sleep(250);
+  }
+  throw new Error("kein Neustart erkannt");
+};
 let fails = 0;
 const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok) fails++; };
 
 (async () => {
   let st = await req("GET", P + "/api/state?refresh");
   check(!st.bluetvOn && st.switches.length === 1, `frisch: ohne Blue TV, 1 Home-Schalter (Sprache ${st.lang})`);
-  await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp();
+  let t0 = await startOf(); await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
   check(st.functions.length >= 6, `Funktionen der Remote gelesen: ${st.functions.map((f) => f.name).join(", ")}`);
-  await req("POST", P + "/api/expose", { ids: st.functions.map((f) => f.id) }); await waitUp();
+  t0 = await startOf(); await req("POST", P + "/api/expose", { ids: st.functions.map((f) => f.id) }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   const N = (k) => i18n.t(i18n.NAMES, k, st.lang);
   const cfg = JSON.parse(fs.readFileSync(CFG, "utf8"));

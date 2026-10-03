@@ -20,7 +20,7 @@ Bringer aktiviteter, makroer og kontakter fra din fjernbetjening ind i **Apple H
 3. „Ikke-certificeret tilbehør" → **Tilføj alligevel** → vælg rum → Udført.
 
 ## Vælg funktioner
-Konfigurator → **Indstillinger** → indtast **Fjernbetjeningens PIN** → **Opret API-nøgle** (én gang, PIN gemmes ikke). Sæt derefter flueben ved aktiviteter, makroer og kontakter under **Funktioner** → **Gem**. Egne kontakter til knapperne opretter du under **Kontakter**.
+Konfigurator → **Indstillinger** → indtast **Webkonfiguratorens PIN** (talkode, vises på fjernbetjeningen under Indstillinger → Webkonfigurator) → **Forbind med fjernbetjeningen** (én gang, PIN gemmes ikke). Sæt derefter flueben ved aktiviteter, makroer og kontakter under **Funktioner** → **Gem**. Egne kontakter til knapperne opretter du under **Kontakter**.
 
 ## Opdateringer
 Konfigurator → **Indstillinger** → **Installer opdatering** (eller på fjernbetjeningen: integration → start opsætning → flueben "Installer opdatering nu"). **Upload aldrig igen** – så går parringen med Apple Hjem tabt.

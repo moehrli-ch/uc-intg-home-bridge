@@ -20,7 +20,7 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 3. « Accessoire non certifié » → **Ajouter quand même** → choisir une pièce → Terminé.
 
 ## Choisir les fonctions
-Configurateur → **Réglages** → saisir le **PIN de la télécommande** → **Créer la clé API** (une fois, le PIN n'est pas enregistré). Puis cocher activités, macros et interrupteurs sous **Fonctions** → **Enregistrer**. Vos propres interrupteurs pour les touches se créent sous **Interrupteurs**.
+Configurateur → **Réglages** → saisir le **PIN du configurateur web** (code chiffré, affiché sur la télécommande sous Réglages → Configurateur web) → **Connecter à la télécommande** (une fois, le PIN n'est pas enregistré). Puis cocher activités, macros et interrupteurs sous **Fonctions** → **Enregistrer**. Vos propres interrupteurs pour les touches se créent sous **Interrupteurs**.
 
 ## Mises à jour
 Configurateur → **Réglages** → **Installer la mise à jour** (ou sur la télécommande : intégration → lancer la configuration → cocher « Installer la mise à jour »). **Ne jamais réimporter** – sinon l'appairage avec Apple Maison est perdu.

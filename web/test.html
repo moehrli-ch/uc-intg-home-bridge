@@ -41,6 +41,13 @@
   .sw.new input.name { border-color: var(--accent); }
   .sw.gone { opacity: .45; } .sw.gone input.name { text-decoration: line-through; }
   .fns { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 14px; margin-bottom: 6px; }
+  ol.steps { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; counter-reset: s; }
+  ol.steps li { counter-increment: s; display: flex; gap: 10px; align-items: center; }
+  ol.steps li::before { content: counter(s); flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+  ol.steps li.done::before { content: "✓"; background: var(--on); }
+  ol.steps li.done a { color: var(--muted); text-decoration: line-through; }
+  ol.steps a { color: var(--text); }
+  details.adv { margin-top: 12px; } details.adv summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 8px; }
   .chkrow span { color: var(--text); } .chkrow small { color: var(--muted); }
   .nobt .bt, .nobt #bluetv, .nobt #navBt { display: none !important; }
   .fn label { display:flex; color: var(--text); }
@@ -73,6 +80,15 @@
     <a href="#schalter" data-t="navSwitches"></a><a href="#funktionen" data-t="navFunctions"></a><a href="#bluetv" id="navBt">Blue TV</a><a href="#kopplung" data-t="navPair"></a>
     <a href="#einstellungen" data-t="navSettings"></a><a href="#protokoll" data-t="navLog"></a>
   </nav>
+
+  <section id="steps" style="display:none">
+    <h2 data-t="stepsTitle"></h2>
+    <ol class="steps">
+      <li id="st1"><a href="#kopplung" data-t="step1"></a></li>
+      <li id="st2"><a href="#einstellungen" data-t="step2"></a></li>
+      <li id="st3"><a href="#funktionen" data-t="step3"></a></li>
+    </ol>
+  </section>
 
   <section id="schalter">
     <h2 data-t="hSwitches"></h2>
@@ -121,23 +137,27 @@
 
   <section id="einstellungen">
     <h2 data-t="navSettings"></h2>
+    <h3 data-t="hConnect" style="margin-top:0"></h3>
+    <div class="hint" data-t="connectHint" style="margin:0 0 8px"></div>
     <div class="row">
+      <label class="f"><span id="pinLabel"></span>
+        <input id="rpin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <button class="primary" onclick="makeKey()" data-t="makeKey"></button>
+      <span class="msg" id="keyMsg"></span>
+    </div>
+    <div class="row" style="margin-top:14px">
       <label class="f"><span data-t="lang"></span> <select id="lang"></select></label>
       <label class="f chkrow"><span><input type="checkbox" id="bluetvOn"> <span data-t="bluetvOn"></span></span><small id="btFound"></small></label>
+    </div>
+    <details class="adv"><summary data-t="advanced"></summary><div class="row">
       <label class="f bt"><span data-t="bluetvEntity"></span> <select id="bluetvEntity"></select></label>
       <label class="f bt"><span data-t="adDelay"></span> <input id="adDelay" type="number" min="0" max="30"></label>
       <label class="f bt"><span data-t="box"></span> <input id="box" inputmode="decimal"></label>
       <label class="f"><span data-t="updLink"></span> <input id="updateUrl"></label>
       <label class="f"><span data-t="advertiser"></span>
         <select id="advertiser"><option value="ciao">ciao</option><option value="bonjour-hap">bonjour-hap</option><option value="avahi">avahi</option></select></label>
-    </div>
+    </div></details>
     <div class="bar"><span class="grow"></span><span class="msg" id="setMsg"></span><button class="primary" onclick="saveSettings()" data-t="saveSettings"></button></div>
-    <div class="bar">
-      <label class="f"><span id="pinLabel"></span>
-        <input id="rpin" type="password" inputmode="numeric" autocomplete="off"></label>
-      <button onclick="makeKey()" data-t="makeKey"></button>
-      <span class="msg" id="keyMsg"></span>
-    </div>
     <div class="bar">
       <span id="updText" class="grow"></span>
       <a href="/api/diagnose" download><button class="small" type="button" data-t="diag"></button></a>
@@ -283,7 +303,8 @@ async function saveSettings() {
 async function makeKey() {
   const pin = $("rpin").value.trim(); if (!pin) return;
   const r = await api("/api/apikey", { pin }); $("rpin").value = "";
-  flash("keyMsg", r.ok ? t("keyOk") : t("keyFail"), !r.ok); load(true);
+  flash("keyMsg", r.ok ? t("keyOk") : t("keyFail"), !r.ok);
+  if (r.restart) waitRestart(t("keyOk") + " – " + t("restarting"), true); else load(true);
 }
 async function doUpdate() {
   $("updBtn").disabled = true; $("updText").textContent = t("updLoading");
@@ -315,6 +336,9 @@ async function load(refresh) {
   const sig = JSON.stringify([S.switches, S.targets.length, S.apiKey]);
   if (!dirty && !editing && sig !== lastSig) { lastSig = sig; renderSwitches(); }
   renderBluetv();
+  const done = [S.paired, S.apiKey, S.expose.length > 0];
+  done.forEach((d, i) => $("st" + (i + 1)).classList.toggle("done", !!d));
+  $("steps").style.display = done.every(Boolean) ? "none" : "";
   if (refresh || !$("box").value) {
     const st = S.settings;
     $("lang").innerHTML = Object.entries(S.langs).map(([k, n]) => `<option value="${k}"${k === st.lang ? " selected" : ""}>${esc(n)}</option>`).join("");

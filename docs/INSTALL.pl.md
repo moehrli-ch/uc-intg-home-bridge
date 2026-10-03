@@ -20,7 +20,7 @@ Przenosi aktywności, makra i przełączniki pilota do **Apple Dom** – sterowa
 3. „Akcesorium bez certyfikatu” → **Dodaj mimo to** → wybierz pomieszczenie → Gotowe.
 
 ## Wybór funkcji
-Konfigurator → **Ustawienia** → wpisz **PIN pilota** → **Utwórz klucz API** (jednorazowo, PIN nie jest zapisywany). Następnie zaznacz aktywności, makra i przełączniki w **Funkcje** → **Zapisz**. Własne przełączniki dla przycisków tworzysz w **Przełączniki**.
+Konfigurator → **Ustawienia** → wpisz **PIN konfiguratora webowego** (kod cyfrowy, na pilocie w Ustawienia → Konfigurator webowy) → **Połącz z pilotem** (jednorazowo, PIN nie jest zapisywany). Następnie zaznacz aktywności, makra i przełączniki w **Funkcje** → **Zapisz**. Własne przełączniki dla przycisków tworzysz w **Przełączniki**.
 
 ## Aktualizacje
 Konfigurator → **Ustawienia** → **Zainstaluj aktualizację** (albo na pilocie: integracja → uruchom konfigurację → zaznacz „Zainstaluj aktualizację”). **Nigdy nie wgrywaj ponownie** – inaczej parowanie z Apple Dom zostanie utracone.

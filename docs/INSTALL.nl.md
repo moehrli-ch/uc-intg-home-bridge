@@ -20,7 +20,7 @@ Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Appl
 3. „Niet-gecertificeerd accessoire" → **Toch toevoegen** → kies een ruimte → Gereed.
 
 ## Functies kiezen
-Configurator → **Instellingen** → **Remote-pincode** invoeren → **API-sleutel maken** (eenmalig, de pincode wordt niet opgeslagen). Daarna onder **Functies** activiteiten, macro's en schakelaars aanvinken → **Opslaan**. Eigen schakelaars voor de knoppen maak je onder **Schakelaars**.
+Configurator → **Instellingen** → **Pincode van de webconfigurator** (cijfercode, op de remote onder Instellingen → Webconfigurator) invoeren → **Verbinden met de remote** (eenmalig, de pincode wordt niet opgeslagen). Daarna onder **Functies** activiteiten, macro's en schakelaars aanvinken → **Opslaan**. Eigen schakelaars voor de knoppen maak je onder **Schakelaars**.
 
 ## Updates
 Configurator → **Instellingen** → **Update installeren** (of op de remote: integratie → instelling starten → 'Update nu installeren' aanvinken). **Nooit opnieuw uploaden** – dan gaat de koppeling met Apple Woning verloren.

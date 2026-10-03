@@ -1,6 +1,6 @@
 {
   "driver_id": "applehome_bridge",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "min_core_api": "0.20.0",
   "name": {
     "de": "Apple-Home-Bridge",

@@ -464,7 +464,7 @@ async function makeApiKey(pin) {
       const f = await getFunctions(true);
       cfg.bluetvOn = !!f.bluetv; saveCfg();
       log(`Blue TV ${f.bluetv ? "gefunden → Blue-TV-Funktionen eingeschaltet, Neustart" : "nicht installiert → ohne Blue TV"}`);
-      if (f.bluetv) setTimeout(restart, 3000);
+      if (f.bluetv) { setTimeout(restart, 3000); return "restart"; } // Webseite zeigt „startet neu“ und wartet
     }
     return true;
   } catch (e) { log("API-Schlüssel konnte nicht erzeugt werden:", e.message); return false; }
@@ -628,7 +628,7 @@ require("http").createServer(async (req, res) => {
       if (restartNeeded) setTimeout(restart, 1500);
       return json({ ok: true, restart: restartNeeded });
     }
-    if (u.pathname === "/api/apikey") return json({ ok: await makeApiKey(String(b.pin || "").trim()) });
+    if (u.pathname === "/api/apikey") { const k = await makeApiKey(String(b.pin || "").trim()); return json({ ok: !!k, restart: k === "restart" }); }
     if (u.pathname === "/api/update") {
       try { const r = await installUpdate(); return json({ ok: true, ...r, restart: r.status === "installed" }); }
       catch (e) { return json({ ok: false, error: e.message }); }

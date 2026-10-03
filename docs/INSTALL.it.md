@@ -20,7 +20,7 @@ Porta attività, macro e interruttori del telecomando in **Apple Casa** – cont
 3. «Accessorio non certificato» → **Aggiungi comunque** → scegliere una stanza → Fine.
 
 ## Scegliere le funzioni
-Configuratore → **Impostazioni** → inserire il **PIN del telecomando** → **Crea chiave API** (una volta, il PIN non viene salvato). Poi spuntare attività, macro e interruttori in **Funzioni** → **Salva**. I tuoi interruttori per i tasti si creano in **Interruttori**.
+Configuratore → **Impostazioni** → inserire il **PIN del configuratore web** (codice numerico, sul telecomando in Impostazioni → Configuratore web) → **Collega al telecomando** (una volta, il PIN non viene salvato). Poi spuntare attività, macro e interruttori in **Funzioni** → **Salva**. I tuoi interruttori per i tasti si creano in **Interruttori**.
 
 ## Aggiornamenti
 Configuratore → **Impostazioni** → **Installa aggiornamento** (oppure sul telecomando: integrazione → avvia configurazione → spunta «Installa ora l'aggiornamento»). **Mai ricaricare il pacchetto** – altrimenti l'abbinamento con Apple Casa va perso.

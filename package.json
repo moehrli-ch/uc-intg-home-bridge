@@ -1,6 +1,6 @@
 {
   "name": "uc-intg-apple-home-bridge",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Apple Home (HomeKit) bridge for the Unfolded Circle Remote 3 / Remote Two",
   "main": "driver.js",
   "type": "commonjs",

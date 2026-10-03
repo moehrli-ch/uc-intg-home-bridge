@@ -1,5 +1,7 @@
 # Apple Home Bridge for the Unfolded Circle Remote 3 / Remote Two
 
+[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-apple-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349)
+
 **Unofficial – not made, certified or supported by Unfolded Circle or Apple.** Status: **beta** (0.9.x).
 
 Brings your Unfolded Circle remote into **Apple Home** – a small HomeKit bridge that runs **as an integration on the remote
@@ -32,7 +34,8 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 
 - Unfolded Circle **Remote 3** (tested, firmware 2.8.x) or **Remote Two** (should work, not tested yet)
 - Apple Home with a **home hub** (Apple TV or HomePod) – needed for automations
-- The **web configurator PIN** of the remote (only to create the bridge's own API key; it is not stored)
+- The **web configurator PIN** of the remote (number code, shown on the remote under *Settings → Web configurator*;
+  it is only used once and not stored)
 
 ## Installation
 
@@ -42,8 +45,9 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 4. Open **`http://<IP of your remote>:9561`** (type `http://`).
 5. **Pair:** iPhone → Home app → **+ → Add Accessory** → scan the **QR code** shown in the configurator
    (or *More options* → *Apple Home Bridge* → enter the code). Confirm *Add anyway* (uncertified accessory).
-6. Configurator → **Settings → Remote PIN → Create API key**. Needed for activities, macros, switches of other
-   integrations and blue TV.
+6. Configurator → **Settings → Connection to the remote**: enter the **web configurator PIN** (number code, shown on the
+   remote under *Settings → Web configurator*) → **Connect to the remote**. The plugin creates its own access key – you
+   never have to type a key; the PIN is not stored. Needed for activities, macros, switches of other integrations and blue TV.
 7. Configurator → **Functions**: tick what should appear in Apple Home → *Save*.
 
 > ⚠️ Install only once. **Never re-upload a new version** – the remote deletes the integration's data and with it the
@@ -82,6 +86,12 @@ Please tick and add your results to an issue:
 - [ ] (blue TV) *Ad starts* / *Pause starts* fire, sensors change
 - [ ] Update via configurator, pairing still there
 - [ ] Remote out of the dock for 15 min: does Apple Home still respond? (yes/no)
+
+## Support / Feedback
+
+- Questions and ideas: [Unfolded Circle community forum](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) (German: [Deutsches Forum](https://unfolded.community/t/deutsches-forum/638))
+- Problems: [open an issue](../../issues/new/choose) with the diagnostics file (see below)
+- Discord: follows
 
 ## Bug reports
 

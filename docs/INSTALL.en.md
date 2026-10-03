@@ -20,7 +20,7 @@ Brings activities, macros and switches of your remote into **Apple Home** – co
 3. "Uncertified accessory" → **Add anyway** → choose a room → Done.
 
 ## Choose functions
-Configurator → **Settings** → enter the **Remote PIN** → **Create API key** (once, the PIN is not stored). Then tick activities, macros and switches under **Functions** → **Save**. Create your own home switches for remote buttons under **Switches**.
+Configurator → **Settings** → enter the **Web configurator PIN** (number code, shown on the remote under Settings → Web configurator) → **Connect to the remote** (once, the PIN is not stored). Then tick activities, macros and switches under **Functions** → **Save**. Create your own home switches for remote buttons under **Switches**.
 
 ## Updates
 Configurator → **Settings** → **Install update** (or on the remote: integration → Start setup → tick "Install update now"). **Never re-upload** – that deletes the pairing with Apple Home.

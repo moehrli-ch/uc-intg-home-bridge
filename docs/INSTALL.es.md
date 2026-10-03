@@ -20,7 +20,7 @@ Lleva actividades, macros e interruptores de tu mando a **Apple Casa** – contr
 3. «Accesorio no certificado» → **Añadir de todos modos** → elegir habitación → Listo.
 
 ## Elegir funciones
-Configurador → **Ajustes** → introducir el **PIN del mando** → **Crear clave API** (una vez, el PIN no se guarda). Después marcar actividades, macros e interruptores en **Funciones** → **Guardar**. Tus propios interruptores para las teclas se crean en **Interruptores**.
+Configurador → **Ajustes** → introducir el **PIN del configurador web** (código numérico, en el mando en Ajustes → Configurador web) → **Conectar con el mando** (una vez, el PIN no se guarda). Después marcar actividades, macros e interruptores en **Funciones** → **Guardar**. Tus propios interruptores para las teclas se crean en **Interruptores**.
 
 ## Actualizaciones
 Configurador → **Ajustes** → **Instalar actualización** (o en el mando: integración → iniciar configuración → marcar «Instalar la actualización ahora»). **Nunca volver a subir el paquete** – se pierde el emparejamiento con Apple Casa.
