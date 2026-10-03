@@ -1,6 +1,6 @@
 # Apple Home Bridge for the Unfolded Circle Remote 3 / Remote Two
 
-[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-apple-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349)
+[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-apple-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) [![Buy me a coffee](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/moehrli)
 
 **Unofficial – not made, certified or supported by Unfolded Circle or Apple.** Status: **beta** (0.9.x).
 
@@ -92,6 +92,7 @@ Please tick and add your results to an issue:
 - Questions and ideas: [Unfolded Circle community forum](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) (German: [Deutsches Forum](https://unfolded.community/t/deutsches-forum/638))
 - Problems: [open an issue](../../issues/new/choose) with the diagnostics file (see below)
 - Discord: follows
+- Enjoying the plugin? A coffee is always appreciated: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
 
 ## Bug reports
 
@@ -123,6 +124,8 @@ Eigene installieren* → Einrichtung → **`http://<IP der Remote>:9561`** öffn
 
 **Wichtig:** Nur einmal installieren, danach nur noch per Selbst-Update – neu hochladen löscht die Kopplung.
 Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt.
+
+Gefällt dir das Plugin? Über einen Kaffee freue ich mich: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
 
 **Fehler melden:** [Issue eröffnen](../../issues/new/choose) und die Diagnose-Datei anhängen (Konfigurator →
 Einstellungen → *Diagnose für Fehlermeldung*; enthält keine Kopplungsdaten, Codes, PIN, Schlüssel oder IP-Adressen).
