@@ -1,0 +1,116 @@
+# Apple Home Bridge for the Unfolded Circle Remote 3 / Remote Two
+
+**Unofficial – not made, certified or supported by Unfolded Circle or Apple.** Status: **beta** (0.9.x).
+
+Brings your Unfolded Circle remote into **Apple Home** – a small HomeKit bridge that runs **as an integration on the remote
+itself**. No Homebridge, no extra computer, no cloud, no account.
+
+🇩🇪 [Deutsche Kurzanleitung weiter unten](#deutsch)
+
+## What you can do
+
+- **Remote functions in Apple Home and Siri:** activities (on/off with state), macros, and switches/buttons of all your
+  integrations appear as accessories – *"Hey Siri, turn on Blu-ray"*, *"… turn on Cinema"* (macro).
+- **Remote buttons for Apple Home:** create your own *home switches* (up to 100), put them on remote buttons or pages and
+  use them in Apple Home automations – e.g. a remote button switches your Hue/Eve/… lamp or a scene.
+- **Actions per switch:** when a home switch is turned on/off (by Apple Home, Siri, the remote or the configurator) start a
+  remote macro or activity.
+- **"Follows activity":** a home switch is on while an activity runs – e.g. *Blu-ray starts → blinds down*.
+- **Push button mode** for scenes (turns itself off after 1 s), e.g. *"Living room Northern Lights"*.
+- **Optional – Swisscom blue TV** (only if the [blue TV integration](https://github.com/moehrli-ch/uc-intg-swisscom-bluetv)
+  is installed; detected automatically): buttons *Ad starts*, *Ad over*, *Mandatory ad starts*, *Pause starts*,
+  *Playing again*, sensors *Ad running*, *Blue TV paused*, and a *Blue TV* play/pause switch – e.g.
+  **pause → hallway light on**, **ad → lights brighter**.
+- Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
+  updates, log; optional access code.
+- 12 languages (de, en, fr, it, es, nl, da, sv, no, pl, pt, hu).
+- Self-update from GitHub releases (incl. beta pre-releases) – the pairing is kept. Diagnostics file for bug reports.
+
+## Requirements
+
+- Unfolded Circle **Remote 3** (tested, firmware 2.8.x) or **Remote Two** (should work, not tested yet)
+- Apple Home with a **home hub** (Apple TV or HomePod) – needed for automations
+- The **web configurator PIN** of the remote (only to create the bridge's own API key; it is not stored)
+
+## Installation
+
+1. Download `applehome_bridge-v<version>-aarch64.tar.gz` from the [Releases](../../releases).
+2. Web configurator of the remote → **Integrations → Add new → Install custom** → choose the file.
+3. Setup: the page shows the **pairing code** and the address of the configurator. Click *Next*.
+4. Open **`http://<IP of your remote>:9561`** (type `http://`).
+5. **Pair:** iPhone → Home app → **+ → Add Accessory** → scan the **QR code** shown in the configurator
+   (or *More options* → *Apple Home Bridge* → enter the code). Confirm *Add anyway* (uncertified accessory).
+6. Configurator → **Settings → Remote PIN → Create API key**. Needed for activities, macros, switches of other
+   integrations and blue TV.
+7. Configurator → **Functions**: tick what should appear in Apple Home → *Save*.
+
+> ⚠️ Install only once. **Never re-upload a new version** – the remote deletes the integration's data and with it the
+> pairing. New versions come via self-update (configurator → Settings → *Install update*).
+
+## Examples for Apple Home automations
+
+- **Remote button → lamp:** configurator: home switch *Lamp TV* → remote: put it on a button (*toggle*) →
+  Home app: Automation → *An accessory is controlled* → *Lamp TV* turns on → your lamp on (and a second one for off).
+- **Scene / colours:** home switch *Northern Lights* as *push button* → automation *turns on* → scene *Northern Lights*.
+- **Blu-ray → blinds down:** home switch *Blu-ray running*, *Follows activity* = Blu-ray → automation → blinds close.
+- **blue TV pause → hallway light on:** *A sensor detects something* → *Blue TV paused* → light on;
+  *stops detecting* → light off.
+
+## Good to know
+
+- The bridge only answers while the remote is **awake**. If the remote sleeps (out of the dock, not used) or the
+  battery is empty, Apple Home shows *No response* until you pick up the remote. In the dock it is always reachable.
+  (Behaviour in deep sleep out of the dock is still being measured in the beta.)
+- Apple Home keeps its own names: renaming a switch in the configurator later does not rename it in the Home app.
+- blue TV box keys (Play, Pause, …) use ADB like the blue TV integration; the first time the TV asks to *allow USB
+  debugging* (tick *Always allow*).
+- Plain `http` in the local network. No data leaves your home network; nothing is sent automatically – also not the
+  diagnostics file.
+
+## Beta test checklist (5–10 minutes)
+
+Please tick and add your results to an issue:
+
+- [ ] Installed, setup shows code and configurator address
+- [ ] Paired with the QR code
+- [ ] API key created with the PIN
+- [ ] An activity in Apple Home turns on/off, state follows the remote
+- [ ] A macro runs from Apple Home / Siri
+- [ ] Home switch on a remote button switches a lamp via an automation
+- [ ] (blue TV) *Ad starts* / *Pause starts* fire, sensors change
+- [ ] Update via configurator, pairing still there
+- [ ] Remote out of the dock for 15 min: does Apple Home still respond? (yes/no)
+
+## Bug reports
+
+[Open an issue](../../issues/new/choose) and attach the **diagnostics file**: configurator → Settings →
+*Diagnostics for bug report*. It contains no pairing data, no codes, no PIN, no API key and no IP addresses.
+
+## License
+
+MIT – see [LICENSE](LICENSE). Third-party libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Apple, Apple Home, HomeKit and Siri are trademarks of Apple Inc.
+
+---
+
+<a name="deutsch"></a>
+## Deutsch – Kurzanleitung
+
+Die **Apple-Home-Bridge** bringt deine Unfolded-Circle-Remote in **Apple Home** – als Integration direkt auf der Remote,
+ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
+
+- **Aktivitäten, Makros, Schalter** der Remote in Apple Home und bei Siri („Hey Siri, schalte Blu-ray ein“).
+- **Eigene Home-Schalter** (bis 100) für Remote-Tasten → Automationen in der Home-App (Lampe, Szene, Rollläden …).
+- **Aktionen** pro Schalter (Makro oder Aktivität starten), **„Folgt Aktivität“**, **Taster** für Szenen.
+- **Optional Swisscom blue TV** (wird erkannt): Tasten *Werbung beginnt/vorbei*, *Pflicht-Werbung beginnt*,
+  *Blue TV Pause*, *Film läuft*, Sensoren *Werbung läuft*, *Blue TV pausiert* – z. B. **Pause → Flurlicht an**.
+
+**Installation:** Paket aus den [Releases](../../releases) → Web-Konfigurator der Remote → *Integrationen → Hinzufügen →
+Eigene installieren* → Einrichtung → **`http://<IP der Remote>:9561`** öffnen → mit dem **QR-Code** in der Home-App koppeln →
+*Einstellungen → Remote-PIN → API-Schlüssel erzeugen* → unter *Funktionen* auswählen, was in Apple Home erscheinen soll.
+
+**Wichtig:** Nur einmal installieren, danach nur noch per Selbst-Update – neu hochladen löscht die Kopplung.
+Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt.
+
+**Fehler melden:** [Issue eröffnen](../../issues/new/choose) und die Diagnose-Datei anhängen (Konfigurator →
+Einstellungen → *Diagnose für Fehlermeldung*; enthält keine Kopplungsdaten, Codes, PIN, Schlüssel oder IP-Adressen).
