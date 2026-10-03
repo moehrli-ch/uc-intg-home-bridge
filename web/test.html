@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apple Home</title>
+<script>/*TEXTS*/</script>
+<script src="/qr.js"></script>
+<style>
+  :root { --bg:#f4f4f2; --card:#fff; --text:#1c1c1e; --muted:#6b6b70; --line:#e2e2e0; --accent:#0a7cff; --on:#2fb35a; --warn:#d9822b; --danger:#d63c3c; --btn:#ececea; --field:#f7f7f5; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121214; --card:#1d1d20; --text:#f2f2f2; --muted:#9a9aa0; --line:#2e2e33; --accent:#3d9bff; --on:#3cc56a; --warn:#f0a050; --danger:#ff6b6b; --btn:#2a2a2f; --field:#151517; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 12px; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0; }
+  .sub { color: var(--muted); }
+  nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; position:sticky; top:0; background:var(--bg); padding:6px 0; z-index:2; }
+  nav a { color: var(--text); text-decoration:none; background:var(--btn); padding:6px 12px; border-radius:999px; font-size:14px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; scroll-margin-top: 54px; }
+  h2 { font-size: 13px; margin: 0 0 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  h3 { font-size: 14px; margin: 14px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: inherit; border: 0; border-radius: 10px; padding: 9px 14px; background: var(--btn); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; }
+  button.on { background: var(--on); color: #fff; }
+  button.danger { color: var(--danger); }
+  button.small { padding: 6px 10px; font-size: 13px; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  input, select { font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--field); color: var(--text); min-width: 0; }
+  label.f { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); flex: 1 1 220px; }
+  .sw { display: grid; grid-template-columns: 2.2em 1fr auto auto; gap: 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .sw:first-child { border-top: 0; }
+  .sw .nr { color: var(--muted); font-size: 13px; text-align: right; }
+  .sw input.name { font-weight: 600; width: 100%; }
+  .sw .acts { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .sw .acts label { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); flex: 1 1 200px; }
+  .sw .acts label.chk, .fn label { flex-direction: row; align-items: center; gap: 8px; flex-basis: 100%; font-size: 13px; }
+  .sw .acts select { font-size: 13px; padding: 6px 8px; }
+  .sw.new input.name { border-color: var(--accent); }
+  .sw.gone { opacity: .45; } .sw.gone input.name { text-decoration: line-through; }
+  .fns { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 14px; margin-bottom: 6px; }
+  .chkrow span { color: var(--text); } .chkrow small { color: var(--muted); }
+  .nobt .bt, .nobt #bluetv, .nobt #navBt { display: none !important; }
+  .fn label { display:flex; color: var(--text); }
+  .fn small { color: var(--muted); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .bar .grow { flex: 1; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background: var(--muted); margin-right:6px; }
+  .dot.ok { background: var(--on); } .dot.warn { background: var(--warn); }
+  .live { display:flex; flex-wrap:wrap; gap: 6px 18px; margin-bottom: 10px; align-items: center; }
+  .pill { display:inline-block; padding: 2px 10px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 13px; }
+  .pair { display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
+  .qr { background:#fff; padding:10px; border-radius:12px; line-height:0; }
+  .qr svg { width: 168px; height: 168px; }
+  .code { font: 600 30px/1.1 ui-monospace, Menlo, monospace; letter-spacing: .06em; }
+  pre { margin: 0; font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; color: var(--muted); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .msg { font-size: 13px; color: var(--on); } .msg.err { color: var(--danger); }
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 9; }
+  #overlay div { background: var(--card); padding: 20px 24px; border-radius: 14px; }
+  @media (max-width: 520px) { .sw { grid-template-columns: 1.6em 1fr auto auto; } .code { font-size: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-t="title"></h1>
+    <div class="sub" id="status"></div>
+  </header>
+  <nav>
+    <a href="#schalter" data-t="navSwitches"></a><a href="#funktionen" data-t="navFunctions"></a><a href="#bluetv" id="navBt">Blue TV</a><a href="#kopplung" data-t="navPair"></a>
+    <a href="#einstellungen" data-t="navSettings"></a><a href="#protokoll" data-t="navLog"></a>
+  </nav>
+
+  <section id="schalter">
+    <h2 data-t="hSwitches"></h2>
+    <div id="switches"></div>
+    <div class="bar">
+      <button onclick="addSwitch()" data-t="addOne"></button>
+      <input id="addN" type="number" min="1" max="100" value="5" style="width:5em" aria-label="n">
+      <button onclick="addMany()" data-t="addMany"></button>
+      <span class="grow"></span>
+      <span class="msg" id="swMsg"></span>
+      <button class="primary" id="saveSw" onclick="saveSwitches()" disabled data-t="save"></button>
+    </div>
+    <div class="hint" data-t="swHint"></div>
+  </section>
+
+  <section id="funktionen">
+    <h2 data-t="fnTitle"></h2>
+    <div class="hint" data-t="fnHint" style="margin:0 0 10px"></div>
+    <div id="fns"></div>
+    <div class="bar"><span class="grow"></span><button class="primary" id="saveFn" onclick="saveExpose()" disabled data-t="save"></button></div>
+  </section>
+
+  <section id="bluetv">
+    <h2>Blue TV</h2>
+    <div class="live" id="btLive"></div>
+    <div class="row">
+      <button class="primary" onclick="post('/api/play',{on:true})" data-t="play"></button>
+      <button onclick="post('/api/play',{on:false})" data-t="pause"></button>
+      <button onclick="post('/api/adstart',{})" data-t="testAd"></button>
+    </div>
+    <div class="hint" data-t="bluetvHint"></div>
+  </section>
+
+  <section id="kopplung">
+    <h2 data-t="navPair"></h2>
+    <div class="pair">
+      <div class="qr" id="qr"></div>
+      <div>
+        <div id="pairState" class="sub"></div>
+        <div class="code" id="code"></div>
+        <div class="hint" data-t="pairHint"></div>
+        <div class="row" style="margin-top:10px"><button class="danger small" onclick="resetPairing()" data-t="resetPair"></button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="einstellungen">
+    <h2 data-t="navSettings"></h2>
+    <div class="row">
+      <label class="f"><span data-t="lang"></span> <select id="lang"></select></label>
+      <label class="f chkrow"><span><input type="checkbox" id="bluetvOn"> <span data-t="bluetvOn"></span></span><small id="btFound"></small></label>
+      <label class="f bt"><span data-t="bluetvEntity"></span> <select id="bluetvEntity"></select></label>
+      <label class="f bt"><span data-t="adDelay"></span> <input id="adDelay" type="number" min="0" max="30"></label>
+      <label class="f bt"><span data-t="box"></span> <input id="box" inputmode="decimal"></label>
+      <label class="f"><span data-t="updLink"></span> <input id="updateUrl"></label>
+      <label class="f"><span data-t="advertiser"></span>
+        <select id="advertiser"><option value="ciao">ciao</option><option value="bonjour-hap">bonjour-hap</option><option value="avahi">avahi</option></select></label>
+    </div>
+    <div class="bar"><span class="grow"></span><span class="msg" id="setMsg"></span><button class="primary" onclick="saveSettings()" data-t="saveSettings"></button></div>
+    <div class="bar">
+      <label class="f"><span id="pinLabel"></span>
+        <input id="rpin" type="password" inputmode="numeric" autocomplete="off"></label>
+      <button onclick="makeKey()" data-t="makeKey"></button>
+      <span class="msg" id="keyMsg"></span>
+    </div>
+    <div class="bar">
+      <span id="updText" class="grow"></span>
+      <a href="/api/diagnose" download><button class="small" type="button" data-t="diag"></button></a>
+      <button onclick="load(true)" class="small" data-t="check"></button>
+      <button class="primary" id="updBtn" onclick="doUpdate()" disabled data-t="install"></button>
+    </div>
+  </section>
+
+  <section id="protokoll">
+    <h2 data-t="navLog"></h2>
+    <pre id="log"></pre>
+  </section>
+</main>
+<div id="overlay"><div id="overlayText"></div></div>
+<script>
+const T = window.T || {};
+const t = (k, v = {}) => String(T[k] ?? k).replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m));
+for (const el of document.querySelectorAll("[data-t]")) el.textContent = t(el.dataset.t);
+document.title = t("title");
+let S = null, list = null, dirty = false, editing = false, lastSig = "", fnDirty = false, fnSel = new Set();
+const $ = (id) => document.getElementById(id);
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const api = async (url, body) => (await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) })).json();
+async function post(url, body) { await api(url, body); setTimeout(load, 300); }
+function flash(id, text, err) { const m = $(id); m.textContent = text; m.className = "msg" + (err ? " err" : ""); setTimeout(() => (m.textContent = ""), 4000); }
+
+// Neustart abwarten (Plugin ist ein paar Sekunden weg), dann neu laden (bei neuer Sprache die ganze Seite)
+async function waitRestart(text, reloadPage) {
+  $("overlayText").textContent = text || t("restarting"); $("overlay").style.display = "flex";
+  await new Promise((r) => setTimeout(r, 4000));
+  for (let i = 0; i < 30; i++) {
+    try { const r = await fetch("/api/state"); if (r.ok) break; } catch { /* noch weg */ }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (reloadPage) { location.reload(); return; }
+  $("overlay").style.display = "none"; dirty = false; editing = false; lastSig = ""; list = null; fnDirty = false;
+  $("saveSw").disabled = true; $("saveFn").disabled = true; load(true);
+}
+
+// ---------- Home-Schalter ----------
+function options(sel) {
+  let h = `<option value="">${esc(t("nothing"))}</option><optgroup label="${esc(t("grpKey"))}">`;
+  for (const [code, name] of Object.entries(S.keys)) h += `<option value="key:${code}"${sel === "key:" + code ? " selected" : ""}>${esc(name)}</option>`;
+  h += `</optgroup>`;
+  const grp = (label, items) => items.length ? `<optgroup label="${esc(label)}">` + items.map(([v, n]) => `<option value="${esc(v)}"${sel === v ? " selected" : ""}>${esc(n)}</option>`).join("") + `</optgroup>` : "";
+  const acts = S.targets.filter((x) => x.type === "activity");
+  h += grp(t("grpMacro"), S.targets.filter((x) => x.type === "macro").map((x) => ["macro:" + x.id, x.name]));
+  h += grp(t("grpActOn"), acts.map((x) => ["act_on:" + x.id, x.name]));
+  h += grp(t("grpActOff"), acts.map((x) => ["act_off:" + x.id, x.name]));
+  if (!S.apiKey) h += `<option disabled>${esc(t("needKey"))}</option>`;
+  return h;
+}
+function linkOptions(sel) {
+  let h = `<option value="">${esc(t("none"))}</option>`;
+  h += S.targets.filter((x) => x.type === "activity").map((x) => `<option value="${esc(x.id)}"${sel === x.id ? " selected" : ""}>${esc(x.name)}</option>`).join("");
+  if (!S.apiKey) h += `<option disabled>${esc(t("needKey"))}</option>`;
+  return h;
+}
+function renderSwitches() {
+  const live = Object.fromEntries(S.switches.map((s) => [s.n, s]));
+  $("switches").innerHTML = list.length ? list.map((s, i) => {
+    const l = live[s.n];
+    return `<div class="sw ${s.n ? "" : "new"} ${s.gone ? "gone" : ""}">
+      <div class="nr">${s.n || esc(t("isNew"))}</div>
+      <input class="name" value="${esc(s.name)}" data-i="${i}" maxlength="40" ${s.gone ? "disabled" : ""}>
+      ${l && !dirty ? `<button class="${l.on ? "on" : ""} small" onclick="post('/api/home',{n:${s.n},on:${!l.on}})">${esc(l.on ? t("on") : t("off"))}</button>` : "<span></span>"}
+      <button class="small ${s.gone ? "" : "danger"}" onclick="toggleGone(${i})">${s.gone ? "↶" : "✕"}</button>
+      ${l ? `<div class="acts">
+        <label>${esc(t("onAction"))} <select data-n="${s.n}" data-k="on">${options(l.action.on)}</select></label>
+        <label>${esc(t("offAction"))} <select data-n="${s.n}" data-k="off">${options(l.action.off)}</select></label>
+        <label>${esc(t("follows"))} <select data-n="${s.n}" data-link="1">${linkOptions(l.link)}</select></label>
+        <label class="chk"><input type="checkbox" data-n="${s.n}" data-mom="1"${l.momentary ? " checked" : ""}> ${esc(t("momentary"))}</label>
+      </div>` : ""}
+    </div>`;
+  }).join("") : `<div class="hint">${esc(t("noSwitches"))}</div>`;
+  for (const el of document.querySelectorAll("#switches input.name")) el.oninput = () => { list[+el.dataset.i].name = el.value; setDirty(); };
+  for (const el of document.querySelectorAll("#switches input[data-mom]")) {
+    el.onchange = async () => { await api("/api/momentary", { n: +el.dataset.n, on: el.checked }); flash("swMsg", t("saved")); el.blur(); editing = false; lastSig = ""; load(); };
+  }
+  for (const el of document.querySelectorAll("#switches select")) {
+    el.onchange = async () => {
+      const n = +el.dataset.n;
+      if (el.dataset.link) await api("/api/link", { n, activity: el.value });
+      else {
+        const body = { n };
+        document.querySelectorAll(`#switches select[data-n="${n}"][data-k]`).forEach((x) => (body[x.dataset.k] = x.value));
+        await api("/api/action", body);
+      }
+      flash("swMsg", t("saved")); el.blur(); editing = false; lastSig = ""; load();
+    };
+  }
+}
+function setDirty() { dirty = true; $("saveSw").disabled = false; }
+function nextName() { const used = new Set(list.map((s) => s.name.toLowerCase())); let k = list.length + 1; while (used.has(("Home " + k).toLowerCase())) k++; return "Home " + k; }
+function addSwitch() {
+  list.push({ n: 0, name: nextName() }); setDirty(); renderSwitches();
+  const inputs = document.querySelectorAll("#switches input.name"); inputs[inputs.length - 1]?.select(); // Tippen ersetzt den Vorschlag
+}
+function addMany() {
+  const n = Math.min(Math.max(+$("addN").value || 0, 1), 100 - list.filter((s) => !s.gone).length);
+  for (let i = 0; i < n; i++) list.push({ n: 0, name: nextName() });
+  setDirty(); renderSwitches();
+}
+function toggleGone(i) { editing = false; if (!list[i].n) list.splice(i, 1); else list[i].gone = !list[i].gone; setDirty(); renderSwitches(); }
+async function saveSwitches() {
+  const keep = list.filter((s) => !s.gone && s.name.trim());
+  const gone = list.filter((s) => s.gone);
+  if (keep.length > 100) return flash("swMsg", t("max100"), true);
+  if (gone.length && !confirm(t("confirmDelete", { n: gone.length, names: gone.map((s) => s.name).join(", ") }))) return;
+  await api("/api/switches", { list: keep.map((s) => ({ n: s.n || null, name: s.name.trim() })) });
+  waitRestart();
+}
+
+// ---------- Blue TV: Live-Zustand und Auswahl der Funktionen ----------
+function renderBluetv() {
+  document.body.classList.toggle("nobt", !S.bluetvOn);
+  const b = S.bluetv;
+  const st = b.state === "playing" ? t("stPlaying") : b.state === "paused" ? t("stPaused") : t("stOff");
+  $("btLive").innerHTML = !S.apiKey ? `<span class="hint" style="margin:0">${esc(t("stNoKey"))}</span>`
+    : `<span><span class="dot ${S.live ? "ok" : "warn"}"></span>${esc(st)}</span>`
+      + (b.ad ? `<span class="pill">${esc(b.forced ? t("adForced") : t("adRunning"))}</span>` : "")
+      + (b.line ? `<span class="sub">${esc(b.line)}</span>` : "")
+      + (b.events.length ? `<span class="sub">${b.events.map(esc).join(" · ")}</span>` : "");
+  if (fnDirty) return;
+  fnSel = new Set(S.expose);
+  const kind = { switch: t("on") + "/" + t("off"), activity: t("on") + "/" + t("off"), button: "▸", macro: "▸", cmd: "▸" };
+  const groups = {};
+  for (const f of S.functions) (groups[f.group] ||= []).push(f);
+  const gname = (g) => (g === "activity" ? t("grpActivities") : g === "macro" ? t("grpMacros") : g);
+  const order = Object.keys(groups).sort((a, b) => (a === "activity" ? -2 : a === "macro" ? -1 : 0) - (b === "activity" ? -2 : b === "macro" ? -1 : 0) || a.localeCompare(b));
+  $("fns").innerHTML = order.map((g) => `<h3>${esc(gname(g))}</h3><div class="fns">` + groups[g].map((f) => `<div class="fn"><label><input type="checkbox" data-id="${esc(f.id)}"${fnSel.has(f.id) ? " checked" : ""}> ${esc(f.name)} <small>${esc(kind[f.kind] || "")}</small></label></div>`).join("") + "</div>").join("")
+    || `<div class="hint">${esc(t("needKey"))}</div>`;
+  for (const el of document.querySelectorAll("#fns input")) el.onchange = () => { fnDirty = true; $("saveFn").disabled = false; el.checked ? fnSel.add(el.dataset.id) : fnSel.delete(el.dataset.id); };
+}
+async function saveExpose() { await api("/api/expose", { ids: [...fnSel] }); waitRestart(); }
+
+// ---------- Einstellungen, Kopplung, Update ----------
+async function saveSettings() {
+  const r = await api("/api/settings", { box: $("box").value.trim(), updateUrl: $("updateUrl").value.trim(), advertiser: $("advertiser").value,
+    lang: $("lang").value, bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked });
+  if (r.restart) waitRestart(null, true); else { flash("setMsg", t("saved")); load(true); }
+}
+async function makeKey() {
+  const pin = $("rpin").value.trim(); if (!pin) return;
+  const r = await api("/api/apikey", { pin }); $("rpin").value = "";
+  flash("keyMsg", r.ok ? t("keyOk") : t("keyFail"), !r.ok); load(true);
+}
+async function doUpdate() {
+  $("updBtn").disabled = true; $("updText").textContent = t("updLoading");
+  const r = await api("/api/update");
+  if (r.restart) waitRestart(t("updInstalled", { v: r.version }), true);
+  else $("updText").textContent = r.ok ? t("upToDate") : t("updFail", { e: r.error });
+}
+async function resetPairing() {
+  if (prompt(t("resetPrompt")) !== "RESET") return;
+  await api("/api/reset", { confirm: "RESET" }); waitRestart();
+}
+function renderQr() {
+  if (typeof qrcode === "undefined" || !S.setupURI) return;
+  const q = qrcode(0, "M"); q.addData(S.setupURI); q.make();
+  $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+async function load(refresh) {
+  try {
+    const r = await fetch("/api/state" + (refresh ? "?refresh" : ""));
+    if (r.status === 401) { location.reload(); return; } // Zugangscode nötig → Anmeldeseite
+    S = await r.json();
+  } catch { $("status").textContent = t("unreachable"); return; }
+  $("status").innerHTML = `<span class="dot ${S.paired ? "ok" : "warn"}"></span>${esc(S.paired ? t("paired") : t("notPaired"))} · ${esc(t("version"))} ${esc(S.version)} · ${esc(t("apiKey"))} ${esc(S.apiKey ? t("present") : t("missing"))}`;
+  $("pairState").innerHTML = `<span class="dot ${S.paired ? "ok" : "warn"}"></span>${esc(S.paired ? t("paired") : t("notPaired"))}`;
+  const d = S.pin.replace(/\D/g, ""); $("code").textContent = d.slice(0, 4) + "-" + d.slice(4);
+  if (!$("qr").innerHTML) renderQr();
+  if (!list) list = S.switches.map((s) => ({ n: s.n, name: s.name }));
+  // nicht neu zeichnen, solange ein Feld bearbeitet wird (sonst verliert das Namensfeld den Fokus)
+  const sig = JSON.stringify([S.switches, S.targets.length, S.apiKey]);
+  if (!dirty && !editing && sig !== lastSig) { lastSig = sig; renderSwitches(); }
+  renderBluetv();
+  if (refresh || !$("box").value) {
+    const st = S.settings;
+    $("lang").innerHTML = Object.entries(S.langs).map(([k, n]) => `<option value="${k}"${k === st.lang ? " selected" : ""}>${esc(n)}</option>`).join("");
+    const players = S.bluetv.players.length ? S.bluetv.players : [{ id: st.bluetvEntity, name: st.bluetvEntity }];
+    $("bluetvEntity").innerHTML = players.map((p) => `<option value="${esc(p.id)}"${p.id === st.bluetvEntity ? " selected" : ""}>${esc(p.name)} · ${esc(p.id.split(".")[0])}</option>`).join("");
+    $("bluetvOn").checked = st.bluetvOn; $("btFound").textContent = S.apiKey ? (S.bluetvFound ? t("bluetvFound") : t("bluetvNotFound")) : "";
+    $("adDelay").value = st.adDelay; $("box").value = st.box; $("updateUrl").value = st.updateUrl; $("advertiser").value = st.advertiser;
+    $("pinLabel").textContent = `${t("pinLabel")} · ${t("apiKey")}: ${S.apiKey ? t("present") + " ✓" : t("missing")}`;
+    $("updText").textContent = S.update.text; $("updBtn").disabled = !S.update.newer;
+  }
+  $("log").textContent = S.log.map((l) => l.replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)\.\d+Z/, (m, dd, x) => new Date(dd + "T" + x + "Z").toLocaleTimeString(window.LANG || "de"))).reverse().join("\n");
+}
+$("switches").addEventListener("focusin", (e) => { if (e.target.matches("input, select")) editing = true; }); // Knöpfe zählen nicht
+$("switches").addEventListener("focusout", () => setTimeout(() => (editing = !!document.activeElement?.closest?.("#switches input, #switches select")), 0));
+load(true);
+setInterval(load, 2000);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.DS_Store
+# persönlicher Box-Schlüssel (nur private Test-Pakete), Konfiguration und Kopplungsdaten nie einchecken
+assets/
+applehome-test.json
+hap/
+*.log
+# interne Doku (enthält Geräte-/Netzwerkdaten des Entwicklers)
+VERSIONEN.md
+REPARATUR.md
+CODE_ERKLAERT.md
+github/
+ruhemodus-test.*

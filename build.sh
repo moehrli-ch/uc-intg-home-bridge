@@ -1,0 +1,46 @@
+#!/bin/bash
+# Baut das Paket für die Remote 3 / Remote Two.
+#   ./build.sh                 → privates Test-Paket dist/applehome_test-<version>.tar.gz (mit Box-Schlüssel, nie weitergeben)
+#   ./build.sh --public 0.9.0  → öffentliches Paket dist/applehome_bridge-v0.9.0-aarch64.tar.gz (ohne Box-Schlüssel)
+# Installation: Web-Konfigurator → Integrationen → Hinzufügen → Eigene installieren (nur beim ersten Mal, danach Selbst-Update)
+set -e
+cd "$(dirname "$0")"
+NODE=${NODE:-$(command -v node || echo ~/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node)}
+if [ "$1" = "--public" ]; then
+  PUBLIC=1; V="$2"; ID=applehome_bridge; FILE="$ID-v$V-aarch64.tar.gz"
+  [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "FEHLER: Version angeben, z. B. ./build.sh --public 0.9.0"; exit 1; }
+else
+  PUBLIC=0; V=$(grep -m1 '"version"' driver.json | sed -E 's/.*"([0-9.]+)".*/\1/'); ID=applehome_test; FILE="$ID-$V.tar.gz"
+fi
+# Bestehende Pakete nie überschreiben (jede Änderung = neue Versionsnummer)
+if [ -f "dist/$FILE" ]; then echo "FEHLER: dist/$FILE existiert schon – Version erhöhen!"; exit 1; fi
+rm -rf dist/pkg && mkdir -p dist/pkg/bin
+cp driver.js app.js package.json dist/pkg/bin/ # driver.js = Loader, app.js = Hauptprogramm
+cp -R src web dist/pkg/bin/
+if [ $PUBLIC = 1 ]; then
+  # öffentliche Kennung, Name und Version (Vorgabe ../VEROEFFENTLICHUNG_PLAN.md), kein persönlicher Box-Schlüssel
+  "$NODE" -e '
+    const fs = require("fs"); const [v] = process.argv.slice(1);
+    const d = JSON.parse(fs.readFileSync("driver.json", "utf8"));
+    d.driver_id = "applehome_bridge"; d.version = v;
+    for (const l of Object.keys(d.name)) d.name[l] = l === "de" ? "Apple-Home-Bridge" : "Apple Home Bridge";
+    d.release_date = new Date().toISOString().slice(0, 10);
+    fs.writeFileSync("dist/pkg/driver.json", JSON.stringify(d, null, 2) + "\n");
+    const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.name = "uc-intg-apple-home-bridge"; p.version = v;
+    p.description = "Apple Home (HomeKit) bridge for the Unfolded Circle Remote 3 / Remote Two"; p.license = "MIT";
+    fs.writeFileSync("dist/pkg/bin/package.json", JSON.stringify(p, null, 2) + "\n");' "$V"
+  cp dist/pkg/driver.json dist/pkg/bin/
+  for f in LICENSE THIRD_PARTY_NOTICES.md; do [ -f "$f" ] && cp "$f" dist/pkg/bin/; done
+else
+  cp driver.json dist/pkg/ && cp driver.json dist/pkg/bin/
+  cp -R assets dist/pkg/bin/ # persönlicher Box-Schlüssel – nur im privaten Test-Paket
+fi
+# Nur Laufzeit-Teile, ohne Symlinks, Typen, Karten, Doku
+rsync -a --no-links --exclude ".bin" --exclude "*.md" --exclude "*.ts" --exclude "*.map" --exclude "test" --exclude "*.d.ts" node_modules dist/pkg/bin/
+find dist/pkg -name ".DS_Store" -delete
+if [ $PUBLIC = 1 ] && [ -e dist/pkg/bin/assets/adbkey.pem ]; then echo "FEHLER: Box-Schlüssel im öffentlichen Paket!"; exit 1; fi
+( cd dist/pkg && COPYFILE_DISABLE=1 tar --no-xattrs -czf "../$FILE" driver.json bin )
+du -sh dist/pkg/bin/node_modules
+rm -rf dist/pkg
+( cd dist && shasum -a 256 "$FILE" > "$FILE.sha256" )
+ls -la "dist/$FILE"

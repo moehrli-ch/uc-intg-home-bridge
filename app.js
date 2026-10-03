@@ -1,0 +1,685 @@
+"use strict";
+/**
+ * Apple Home Test 0.3.0 (03.10.2026) – eigene HomeKit-Bridge (hap-nodejs, kein Homebridge) als Integration der Remote 3.
+ * Auftrag: ../APPLE_HOME_AUFTRAG.md · Anleitung: README.md · Code erklärt: CODE_ERKLAERT.md · Versionen: VERSIONEN.md
+ *
+ * Apple Home sieht:
+ *  - Home-Schalter {n, name} ↔ gleichnamige Schalter auf der Remote; pro Schalter Aktionen (Box-Taste, Makro, Aktivität),
+ *    „Folgt Aktivität“, „Taster“ (geht nach 1 s aus, für Szenen)
+ *  - nur mit Blue TV: Schalter „Blue TV“: Ein = Play, Aus = Pause (ADB zur Box); zeigt den echten Zustand von Blue TV
+ *  - 0.3.0 Blue TV → Apple Home (liest die Anzeige des Blue-TV-Plugins über die Live-Verbindung der Remote):
+ *    Tasten „Werbung beginnt/vorbei“, „Pflicht-Werbung beginnt“, „Blue TV Pause“, „Film läuft“,
+ *    Sensoren „Werbung läuft“, „Blue TV pausiert“
+ *  - 0.3.0 Funktionen der Remote (für alle, Auswahl im Konfigurator): Schalter und Aktivitäten mit Zustand, Knöpfe,
+ *    Makros und TV-Guide als Taster – aus allen Integrationen (z. B. Auto-Skip, „Werbung jetzt überspringen“ von Blue TV)
+ *  - Blue TV ist ein Zusatz (cfg.bluetvOn): nur wer das Blue-TV-Plugin hat, bekommt Tasten/Sensoren/Box-Tasten (Wunsch
+ *    User 03.10.: „praktisch niemand hat Blue TV“ → das Plugin muss auch ohne Blue TV nützlich sein)
+ * Alles in den 12 Sprachen der Remote (src/i18n.js). Konfigurator: http://<Remote>:9561/ · Protokoll: /log
+ * Updates nur per Selbst-Update (driver.js = Loader); neu hochladen löscht den Konfig-Ordner = Kopplung.
+ */
+// Der von der Remote gestartete Prozess wird zur Überwachung, das Plugin läuft als Kind (Neustart nach Update)
+if (require("./src/supervisor").takeOver()) return;
+const fs = require("fs");
+const path = require("path");
+const util = require("util");
+const crypto = require("crypto");
+const uc = require("@unfoldedcircle/integration-api");
+const hap = require("hap-nodejs");
+const updater = require("./src/updater");
+const remote = require("./src/remoteapi");
+const i18n = require("./src/i18n");
+const { Live } = require("./src/live");
+const { RESTART_CODE } = require("./src/supervisor");
+
+const info = JSON.parse(fs.readFileSync(path.join(__dirname, "driver.json"), "utf8"));
+const DIR = process.env.UC_CONFIG_HOME || process.env.HOME || __dirname;
+const T0 = Date.now();
+const WEB_PORT = 9561;
+
+// ---------- Protokoll (Datei im Konfig-Ordner, übersteht Neustarts) ----------
+const LOGFILE = path.join(DIR, "applehome.log");
+function log(...a) {
+  const line = new Date().toISOString() + " " + a.map((x) => (typeof x === "string" ? x : util.inspect(x, { depth: 3, breakLength: 200 }))).join(" ");
+  console.log(line);
+  try {
+    if (fs.existsSync(LOGFILE) && fs.statSync(LOGFILE).size > 512 * 1024) fs.renameSync(LOGFILE, LOGFILE + ".1");
+    fs.appendFileSync(LOGFILE, line + "\n");
+  } catch { /* Log darf nie stören */ }
+}
+process.on("uncaughtException", (e) => { log("ABSTURZ:", e?.stack || e); process.exit(1); });
+process.on("unhandledRejection", (e) => log("Unbehandelter Fehler:", e?.stack || e));
+
+// ---------- Einstellungen + Kopplungsdaten (im Konfig-Ordner → überstehen Updates) ----------
+const CFGFILE = path.join(DIR, "applehome-test.json");
+const BAD_PINS = new Set(["00000000", "11111111", "22222222", "33333333", "44444444", "55555555", "66666666",
+  "77777777", "88888888", "99999999", "12345678", "87654321"]); // von Apple verboten
+function newPin() {
+  let d;
+  do { d = String(crypto.randomInt(0, 1e8)).padStart(8, "0"); } while (BAD_PINS.has(d));
+  return `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`;
+}
+const newMac = () => crypto.randomBytes(6).map((b, i) => (i === 0 ? (b & 0xfe) | 0x02 : b)) // lokal, nicht Multicast
+  .toString("hex").toUpperCase().match(/../g).join(":");
+let cfg = {};
+try { cfg = JSON.parse(fs.readFileSync(CFGFILE, "utf8")); } catch { /* neu */ }
+cfg = {
+  pin: newPin(), username: newMac(), advertiser: "ciao", box: "", // 0.9.0: Box-Adresse wird vom Blue-TV-Plugin übernommen
+  homeSwitches: [{ n: 1, name: "Home 1" }],
+  apiKey: "", actions: {}, links: {}, momentary: {}, webCode: "", webSecret: crypto.randomBytes(16).toString("hex"),
+  updateUrl: "https://github.com/moehrli-ch/uc-intg-apple-home-bridge", // 0.9.0: Updates über GitHub-Releases
+  lang: "en", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
+  // Blue TV an? null = noch unbekannt (wird beim API-Schlüssel erkannt); bestehende Installationen (vor 0.3.0) hatten es
+  bluetvOn: Object.keys(cfg).length ? true : null,
+  ...cfg,
+};
+if (cfg.bluetvExpose) { cfg.expose = cfg.bluetvExpose; delete cfg.bluetvExpose; } // Name während der Entwicklung von 0.3.0
+// 0.2.4: Home-Schalter als {n, name} (feste Nummer); bis 0.2.3 nur Namen, Nummer = Position
+cfg.homeSwitches = cfg.homeSwitches.map((x, i) => (typeof x === "string" ? { n: i + 1, name: x } : x));
+if (!i18n.LANGS.includes(cfg.lang)) cfg.lang = "en";
+const saveCfg = () => { try { fs.writeFileSync(CFGFILE, JSON.stringify(cfg, null, 2)); } catch (e) { log("Speichern fehlgeschlagen:", e.message); } };
+saveCfg();
+const L = cfg.lang;
+const N = (key) => i18n.t(i18n.NAMES, key, L); // Name in Apple Home (Sprache beim Start)
+
+// ---------- HomeKit-Bridge ----------
+hap.HAPStorage.setCustomStoragePath(path.join(DIR, "hap"));
+const { Service: S, Characteristic: C } = hap;
+const BRIDGE_NAME = info.name?.en || "Apple Home Bridge";
+const bridge = new hap.Bridge(BRIDGE_NAME, hap.uuid.generate("moehrli.applehome.test.bridge"));
+bridge.getService(S.AccessoryInformation)
+  .setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Apple Home Bridge")
+  .setCharacteristic(C.SerialNumber, cfg.username).setCharacteristic(C.FirmwareRevision, info.version);
+
+// Kennung (UUID) kommt nur vom key → Automationen bleiben, auch wenn sich Name oder Sprache ändern
+function accessory(name, key) {
+  const a = new hap.Accessory(name, hap.uuid.generate("moehrli.applehome.test." + key));
+  a.getService(S.AccessoryInformation).setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Apple Home Bridge");
+  bridge.addBridgedAccessory(a);
+  return a;
+}
+// doppelte Namen verwirren Siri → Nummer anhängen
+const usedNames = new Set([BRIDGE_NAME.toLowerCase()]);
+function uniqueName(wanted, suffix) {
+  let name = wanted;
+  if (usedNames.has(name.toLowerCase())) { name = `${wanted} ${suffix}`; log(`Name „${wanted}“ schon vergeben → „${name}“`); }
+  usedNames.add(name.toLowerCase());
+  return name;
+}
+const state = { home: {}, paused: false, ad: false, lastHome: null, homeGets: 0, homeSets: 0 };
+const homeTouch = (what) => { state.lastHome = new Date().toISOString(); log("Apple Home:", what); };
+const hhmmss = () => new Date().toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich" });
+
+// feste Blue-TV-Geräte zuerst (ihre Namen haben Vorrang vor Home-Schaltern) – nur wenn Blue TV verwendet wird
+const BT = cfg.bluetvOn === true;
+const noop = { updateCharacteristic() {}, getCharacteristic() { return { onGet() { return this; }, onSet() { return this; }, setProps() { return this; } }; } };
+// „Blue TV“: Ein = Play, Aus = Pause (0.1.2; 0.1.1 hiess „Blue TV Pause“ mit Ein = Pause – für den User verkehrt)
+const play = BT ? accessory(uniqueName(N("play"), ""), "play").addService(S.Switch, N("play")) : noop;
+play.getCharacteristic(C.On).onGet(() => !state.paused).onSet(async (v) => {
+  state.homeSets++;
+  state.paused = !v;
+  homeTouch(`Blue TV → ${v ? "Play" : "Pause"}`);
+  lastFromHome = `${v ? "Play" : "Pause"} ${hhmmss()}`;
+  pushInfo();
+  boxKey(v ? KEY.PLAY : KEY.PAUSE); // nicht abwarten: Apple Home bekommt sofort „ok“
+});
+let lastFromHome = "–";
+
+// 0.3.0: Ereignis-Tasten (nur Einfachdruck) und Sensoren aus Blue TV
+function eventButton(nameKey, key) {
+  if (!BT) return noop;
+  const name = uniqueName(N(nameKey), "");
+  const sv = accessory(name, key).addService(S.StatelessProgrammableSwitch, name);
+  sv.getCharacteristic(C.ProgrammableSwitchEvent).setProps({ validValues: [C.ProgrammableSwitchEvent.SINGLE_PRESS] });
+  return sv;
+}
+const EV = {
+  adStart: eventButton("adStart", "adstart"), // Kennung seit 0.1.0
+  adEnd: eventButton("adEnd", "adend"),
+  forced: eventButton("forced", "forced"),
+  pauseEvt: eventButton("pauseEvt", "pauseevt"),
+  playEvt: eventButton("playEvt", "playevt"),
+};
+const adSensor = BT ? accessory(uniqueName(N("adSensor"), ""), "adrunning").addService(S.OccupancySensor, N("adSensor")) : noop;
+adSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (state.ad ? 1 : 0));
+const pausedSensor = BT ? accessory(uniqueName(N("pausedSensor"), "2"), "pausedsensor").addService(S.OccupancySensor, N("pausedSensor")) : noop;
+pausedSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (bt.stable === "paused" ? 1 : 0));
+
+const lastEvents = []; // für den Konfigurator
+function fire(evKey, why) {
+  EV[evKey].updateCharacteristic(C.ProgrammableSwitchEvent, C.ProgrammableSwitchEvent.SINGLE_PRESS);
+  lastEvents.unshift(`${hhmmss()} ${i18n.t(i18n.NAMES, evKey, L)}`);
+  lastEvents.length = Math.min(lastEvents.length, 8);
+  log(`Blue TV → Apple Home: ${i18n.t(i18n.NAMES, evKey, "de")} (${why})`);
+}
+function setAdSensor(on) { state.ad = on; adSensor.updateCharacteristic(C.OccupancyDetected, on ? 1 : 0); }
+
+// ---------- Home-Schalter ----------
+// Nr. n behält immer dieselbe Kennung (home<n> / applehome_home<n>) → Automationen und Remote-Tasten bleiben
+const homeSw = {};
+cfg.homeSwitches.forEach(({ n, name: wanted }) => {
+  const name = uniqueName(wanted, n);
+  state.home[n] = false;
+  const sv = accessory(name, "home" + n).addService(S.Switch, name);
+  sv.getCharacteristic(C.On)
+    .onGet(() => { state.homeGets++; return state.home[n]; })
+    .onSet((v) => { state.homeSets++; homeTouch(`${name} → ${v ? "an" : "aus"}`); setHome(n, !!v, "Apple Home"); });
+  homeSw[n] = { name, sv };
+});
+
+// ---------- 0.3.0: Funktionen der Remote (Schalter/Aktivitäten mit Zustand; Knöpfe, Makros, Guide als Taster) ----------
+const STATEFUL = new Set(["switch", "activity"]);
+const CMD = { switch: ["switch.on", "switch.off"], activity: ["activity.on", "activity.off"], button: ["button.push"], macro: ["macro.run"] };
+const btFn = {}; // id → { f, sv }
+for (const f of cfg.expose) {
+  const base = remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name);
+  // Blue-TV-Funktionen bekommen „Blue TV“ vorne, damit Siri sie von anderen unterscheidet
+  const name = uniqueName(f.intg?.startsWith("bluetv_swisscom") && !/^blue tv/i.test(base) ? `Blue TV ${base}` : base, "");
+  const stateful = STATEFUL.has(f.kind);
+  const sv = accessory(name, "fn:" + f.id).addService(S.Switch, name);
+  sv.getCharacteristic(C.On)
+    .onGet(() => (stateful ? live.get(f.entity)?.state === "ON" : false))
+    .onSet(async (v) => {
+      state.homeSets++;
+      if (!stateful && !v) return;
+      homeTouch(`${name} → ${stateful ? (v ? "an" : "aus") : "gedrückt"}`);
+      const cmd = f.kind === "cmd" ? f.cmd : stateful ? CMD[f.kind][v ? 0 : 1] : CMD[f.kind]?.[0];
+      if (cmd) await remoteCmd(f.entity, cmd, name);
+      if (!stateful) setTimeout(() => sv.updateCharacteristic(C.On, false), 1000); // Taster
+    });
+  btFn[f.id] = { f, sv };
+}
+async function remoteCmd(entity, cmd, why) {
+  if (!cfg.apiKey) { log(`${why}: kein API-Schlüssel – Konfigurator → Einstellungen → Remote-PIN`); return false; }
+  const t = Date.now();
+  try { await remote.command(cfg.apiKey, entity, cmd); log(`Remote: ${cmd} ${entity} (${why}, ${Date.now() - t} ms)`); return true; }
+  catch (e) { log(`Remote: ${cmd} ${entity} fehlgeschlagen: ${e.message}`); return false; }
+}
+
+// ---------- Box (0.1.1): eigene ADB-Verbindung wie Blue TV, gleicher Schlüssel → keine Rückfrage am TV ----------
+const { AdbConnection } = require("./src/adb");
+const KEY = { PLAY: 126, PAUSE: 127 };
+// 0.2.3: Box-Tasten für Home-Schalter-Aktionen (Android-Tastencodes)
+const BOX_KEYS = { 126: "Play", 127: "Pause", 85: "Play/Pause", 86: "Stop", 90: "⏩", 89: "⏪",
+  166: "CH +", 167: "CH −", 3: "Home", 4: "Back", 23: "OK", 172: "Guide", 165: "Info",
+  24: "Vol +", 25: "Vol −", 164: "Mute", 26: "Power" };
+let adb = null;
+// 0.9.0: Box-Adresse vom Blue-TV-Plugin (normal 9556, Beta 9558) – dann muss niemand eine IP eintragen
+async function boxHost() {
+  if (cfg.box) return cfg.box;
+  for (const port of [9556, 9558]) {
+    try {
+      const j = await new Promise((ok, no) => require("http").get(`http://127.0.0.1:${port}/info`, { timeout: 2000 }, (r) => {
+        let t = ""; r.on("data", (c) => (t += c)); r.on("end", () => { try { ok(JSON.parse(t)); } catch (e) { no(e); } });
+      }).on("error", no).on("timeout", function () { this.destroy(new Error("timeout")); }));
+      if (j?.cfg?.host) { cfg.box = j.cfg.host; saveCfg(); log(`Box-Adresse vom Blue-TV-Plugin übernommen (Port ${port})`); return cfg.box; }
+    } catch { /* nächster */ }
+  }
+  return "";
+}
+async function boxKey(code) {
+  const t = Date.now();
+  if (!(await boxHost())) { log("Box-Taste: keine Box-Adresse (Konfigurator → Einstellungen)"); return; }
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      if (!adb?.connected) {
+        adb = new AdbConnection({ host: cfg.box, keyDir: DIR });
+        adb.on("close", () => { adb = null; });
+        await adb.connect(8000);
+      }
+      await adb.shell(`input keyevent ${code}`, 5000);
+      log(`Box ${cfg.box}: Taste ${BOX_KEYS[code] || code} gesendet (${Date.now() - t} ms)`);
+      return;
+    } catch (e) {
+      log(`Box ${cfg.box}: Versuch ${attempt} fehlgeschlagen: ${e.message}`);
+      try { adb?.close(); } catch { /* egal */ }
+      adb = null;
+    }
+  }
+}
+
+// ---------- Aktionen der Home-Schalter ----------
+// "key:<code>" (Box), "macro:<id>", "act_on:<id>", "act_off:<id>" (Remote)
+async function runAction(spec, why) {
+  if (!spec) return;
+  const [type, id] = [spec.slice(0, spec.indexOf(":")), spec.slice(spec.indexOf(":") + 1)];
+  if (type === "key") return BT ? boxKey(+id) : log(`Aktion ${spec}: Box-Tasten nur mit Blue TV`);
+  const cmd = { macro: "macro.run", act_on: "activity.on", act_off: "activity.off" }[type];
+  if (cmd) await remoteCmd(id, cmd, why);
+}
+function setHome(n, on, from) {
+  const h = homeSw[n];
+  if (!h) return;
+  const changed = state.home[n] !== on;
+  state.home[n] = on;
+  const a = cfg.actions[n];
+  const fromActivity = from === "Aktivität";
+  if (changed && a && !fromActivity && from !== "Taster") runAction(on ? a.on : a.off, `${h.name} ${on ? "an" : "aus"}`);
+  // 0.2.6: verknüpfte Aktivität mitschalten (nicht, wenn die Änderung von der Aktivität selbst kommt)
+  if (changed && cfg.links[n] && !fromActivity && from !== "Taster") {
+    linkHold[n] = Date.now() + 30000; // Ein-/Ausschalt-Sequenzen dauern – so lange nicht vom alten Zustand zurückstellen
+    runAction(`${on ? "act_on" : "act_off"}:${cfg.links[n]}`, `${h.name} ${on ? "an" : "aus"} → Aktivität`);
+  }
+  // 0.2.8: Taster → nach 1 s von selbst aus (ohne Aus-Aktion), damit jeder Druck die Szene/Automation neu auslöst
+  if (on && changed && cfg.momentary[n]) setTimeout(() => { if (state.home[n]) setHome(n, false, "Taster"); }, 1000);
+  h.sv.updateCharacteristic(C.On, on);
+  api.updateEntityAttributes("applehome_home" + n, { [uc.SwitchAttributes.State]: on ? uc.SwitchStates.On : uc.SwitchStates.Off });
+  if (from !== "Apple Home" && from !== "Taster") log(`${h.name} → ${on ? "an" : "aus"} (von ${from})`);
+}
+
+// ---------- 0.3.0: Live-Verbindung zur Remote (Blue TV, Blue-TV-Schalter, Aktivitäten) ----------
+const live = new Live({ getKey: () => cfg.apiKey, log });
+const linkHold = {};
+const lastActState = {};
+function onActivity(n, id, on) {
+  const was = lastActState[id];
+  lastActState[id] = on;
+  if (was !== undefined && was !== on) linkHold[n] = 0; // echte Änderung der Aktivität gilt sofort
+  if ((linkHold[n] || 0) > Date.now()) return;
+  if (state.home[n] !== on) { log(`Aktivität ${id} → ${on ? "an" : "aus"} → ${homeSw[n].name} ${on ? "an" : "aus"}`); setHome(+n, on, "Aktivität"); }
+}
+// nach der Schonzeit nochmals mit dem letzten bekannten Zustand abgleichen
+setInterval(() => {
+  for (const [n, id] of Object.entries(cfg.links)) {
+    const a = live.get(id);
+    if (a && homeSw[n] && (linkHold[n] || 0) <= Date.now() && state.home[n] !== (a.state === "ON")) onActivity(n, id, a.state === "ON");
+  }
+}, 10000).unref();
+
+// Blue TV lesen: Zustand (PLAYING/PAUSED) und zweite Zeile („… · Werbung noch 2:13“, „… · Pflicht-Werbung 0:20“)
+const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: null, stTimer: null };
+function evalBluetv(a) {
+  bt.st = a.state || ""; bt.line = a.media_artist || "";
+  const active = bt.st === "PLAYING" || bt.st === "PAUSED";
+  const ad = active && /(^|·\s)(Werbung noch|Pflicht-Werbung)\b/.test(bt.line);
+  const forced = active && /(^|·\s)Pflicht-Werbung\b/.test(bt.line);
+  // Play/Pause erst nach 1 s stabil melden (Blue TV springt beim Umschalten kurz Play → Pause → Play)
+  const want = bt.st === "PLAYING" ? "playing" : bt.st === "PAUSED" ? "paused" : "off";
+  clearTimeout(bt.stTimer);
+  bt.stTimer = setTimeout(() => {
+    if (want === bt.stable) return;
+    const prev = bt.stable;
+    bt.stable = want;
+    state.paused = want !== "playing";
+    play.updateCharacteristic(C.On, want === "playing");
+    pausedSensor.updateCharacteristic(C.OccupancyDetected, want === "paused" ? 1 : 0);
+    if (prev === "playing" && want === "paused") fire("pauseEvt", "Blue TV pausiert");
+    if (prev === "paused" && want === "playing") fire("playEvt", "Blue TV läuft weiter");
+  }, 1000);
+  // Werbung erst nach adDelay Sekunden melden (ein Auto-Skip-Sprung ist kürzer)
+  if (ad && !bt.ad && !bt.adTimer) {
+    bt.adTimer = setTimeout(() => {
+      bt.adTimer = null;
+      if (!bt.pendingAd) return;
+      bt.ad = true; setAdSensor(true);
+      fire("adStart", bt.line);
+      if (bt.pendingForced) { bt.forced = true; fire("forced", bt.line); }
+    }, Math.max(0, +cfg.adDelay || 0) * 1000);
+  }
+  bt.pendingAd = ad; bt.pendingForced = forced;
+  if (ad && bt.ad && forced && !bt.forced) { bt.forced = true; fire("forced", bt.line); }
+  if (!ad) {
+    if (bt.adTimer) { clearTimeout(bt.adTimer); bt.adTimer = null; }
+    if (bt.ad) { bt.ad = false; bt.forced = false; setAdSensor(false); fire("adEnd", bt.line || bt.st); }
+  }
+}
+live.on("change", (id, attrs) => {
+  if (BT && id === cfg.bluetvEntity) evalBluetv(attrs);
+  for (const x of Object.values(btFn)) if (x.f.entity === id && STATEFUL.has(x.f.kind) && "state" in attrs) x.sv.updateCharacteristic(C.On, attrs.state === "ON");
+  for (const [n, aid] of Object.entries(cfg.links)) if (aid === id && homeSw[n] && attrs.state) onActivity(n, id, attrs.state === "ON");
+});
+function startLive() {
+  if (!cfg.apiKey) return;
+  live.watchIds([...(BT ? [cfg.bluetvEntity] : []), ...cfg.expose.filter((f) => STATEFUL.has(f.kind)).map((f) => f.entity), ...Object.values(cfg.links)]).catch(() => {});
+  live.start();
+}
+
+// ---------- Kopplung, Start der Bridge ----------
+let paired = false;
+bridge.on("paired", () => { paired = true; log("GEKOPPELT mit Apple Home ✅"); pushInfo(); });
+bridge.on("unpaired", () => { paired = false; log("Kopplung von Apple Home entfernt"); pushInfo(); });
+bridge.on("advertised", () => log(`Bridge im Netz angekündigt (${cfg.advertiser})`));
+bridge.on("identify", (p, cb) => { log("Apple Home: Identifizieren", p ? "(gekoppelt)" : "(beim Hinzufügen)"); cb(); });
+
+let conns = 0;
+function publish() {
+  bridge.publish({ username: cfg.username, pincode: cfg.pin, port: 51826, category: hap.Categories.BRIDGE, advertiser: cfg.advertiser })
+    .then(() => {
+      paired = bridge._accessoryInfo?.paired?.() ?? false;
+      const http = bridge._server?.httpServer;
+      http?.on?.("connection-opened", (c) => { conns++; homeTouch(`Verbindung von ${c.remoteAddress} (offen: ${conns})`); });
+      http?.on?.("connection-closed", (c) => { conns = Math.max(0, conns - 1); log(`Apple Home: Verbindung zu ${c.remoteAddress} zu (offen: ${conns})`); });
+      log(`HomeKit-Bridge „${BRIDGE_NAME}“ läuft · ${Object.keys(bridge.bridgedAccessories).length} Geräte · Kopplungscode ${cfg.pin} · ${paired ? "bereits gekoppelt" : "noch nicht gekoppelt"} · Setup-Link ${bridge.setupURI()}`);
+      pushInfo();
+    }).catch((e) => log("Bridge-Start fehlgeschlagen:", e?.stack || e));
+}
+
+// ---------- Remote: Entities (Namen in allen Sprachen der Remote) ----------
+const api = new uc.IntegrationAPI();
+const ID = { adstart: "applehome_adstart", info: "applehome_info" };
+for (const [n, h] of Object.entries(homeSw)) {
+  const nm = Object.fromEntries(i18n.LANGS.map((l) => [l, h.name]));
+  api.addAvailableEntity(new uc.Switch("applehome_home" + n, nm, {
+    features: [uc.SwitchFeatures.OnOff, uc.SwitchFeatures.Toggle],
+    attributes: { [uc.SwitchAttributes.State]: uc.SwitchStates.Off },
+    cmdHandler: async (entity, cmd) => {
+      setHome(n, cmd === uc.SwitchCommands.On ? true : cmd === uc.SwitchCommands.Off ? false : !state.home[n], "Remote-Knopf");
+      return uc.StatusCodes.Ok;
+    },
+  }));
+}
+if (BT) api.addAvailableEntity(new uc.Button(ID.adstart, i18n.all(i18n.NAMES, "testAd"), {
+  icon: "uc:bell", state: uc.ButtonStates.Available,
+  cmdHandler: async () => { testAd("Remote-Knopf"); return uc.StatusCodes.Ok; },
+}));
+api.addAvailableEntity(new uc.Sensor(ID.info, i18n.all(i18n.NAMES, "info"), {
+  attributes: { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: cfg.pin },
+  deviceClass: uc.SensorDeviceClasses.Custom,
+}));
+// Test von Hand: Werbung beginnt → 30 s → Werbung vorbei
+let testTimer = null;
+function testAd(from) {
+  fire("adStart", `Test von ${from}`); setAdSensor(true);
+  clearTimeout(testTimer);
+  testTimer = setTimeout(() => { if (!bt.ad) { setAdSensor(false); fire("adEnd", "Test vorbei"); } }, 30000);
+}
+let infoText = "";
+function pushInfo() {
+  const st = (k) => i18n.t(i18n.SETUP, k, L);
+  const t = `${st("code")} ${cfg.pin} · ${paired ? st("paired") : st("notPaired")} · Home: ${lastFromHome}`;
+  if (t === infoText) return;
+  infoText = t;
+  api.updateEntityAttributes(ID.info, { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: t });
+}
+
+// ---------- Einrichtung auf der Remote (schlank – alles Weitere im Konfigurator) ----------
+async function updateInfo(lang = L) {
+  const st = (k, v) => i18n.t(i18n.SETUP, k, lang, v);
+  const inst = st("installed", { v: info.version });
+  if (!cfg.updateUrl) return { text: inst, newer: false };
+  try {
+    const src = await Promise.race([updater.resolveSource(cfg.updateUrl), new Promise((_, rej) => setTimeout(() => rej(new Error("keine Antwort")), 3000))]);
+    return updater.newer(src.version, info.version)
+      ? { text: `${inst} · ${st("available", { v: src.version })}`, newer: true, available: src.version }
+      : { text: `${inst} · ${st("current")}`, newer: false };
+  } catch (e) { return { text: `${inst} · ${e.message}`, newer: false }; }
+}
+function webUrl() {
+  const ip = Object.values(require("os").networkInterfaces()).flat().find((x) => x && x.family === "IPv4" && !x.internal)?.address || "<Remote>";
+  return `http://${ip}:${WEB_PORT}/`;
+}
+async function setupHandler(msg) {
+  if (msg instanceof uc.DriverSetupRequest) {
+    const upd = await updateInfo();
+    const A = (k, v) => i18n.all(i18n.SETUP, k, v);
+    const per = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
+    const fields = [{ id: "updInfo", label: A("version"), field: { label: { value: per(() => upd.text) } } }];
+    if (upd.newer) fields.push({ id: "installUpdate", label: A("installNow"), field: { checkbox: { value: false } } });
+    fields.push(
+      { id: "code", label: A("code"), field: { label: { value: per((s) => `${cfg.pin} · ${paired ? s("paired") : s("notPaired")}`) } } },
+      { id: "web", label: A("web"), field: { label: { value: A("openBrowser", { url: webUrl() }) } } },
+      { id: "webCode", label: per((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
+      { id: "pin", label: per((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`), field: { text: { value: "" } } },
+    );
+    return new uc.RequestUserInput(A("title"), fields);
+  }
+  if (!(msg instanceof uc.UserDataResponse)) return new uc.SetupError("OTHER");
+  const v = msg.inputValues || {};
+  if (String(v.pin || "").trim()) await makeApiKey(String(v.pin).trim());
+  const wc = String(v.webCode || "").trim();
+  if (wc === "-") { cfg.webCode = ""; saveCfg(); log("Zugangscode für den Konfigurator entfernt"); }
+  else if (wc) { cfg.webCode = hashCode(wc); cfg.webSecret = crypto.randomBytes(16).toString("hex"); saveCfg(); log("Zugangscode für den Konfigurator gesetzt"); }
+  if (v.installUpdate === true || v.installUpdate === "true") {
+    try {
+      const r = await installUpdate();
+      log(`Einrichtung: Update ${r.status === "installed" ? r.version + " installiert, Neustart" : "nicht nötig"}`);
+    } catch (e) {
+      log("Einrichtung: Update fehlgeschlagen:", e.message);
+      return new uc.SetupError("OTHER"); // Details im Plugin-Log
+    }
+  }
+  return new uc.SetupComplete();
+}
+// 0.2.6: Zugangscode – nur als Hash gespeichert; Anmeldung = Cookie mit HMAC (gilt bis der Code geändert wird)
+function hashCode(code) {
+  const salt = crypto.randomBytes(8).toString("hex");
+  return salt + ":" + crypto.scryptSync(code, salt, 32).toString("hex");
+}
+function checkCode(code) {
+  if (!cfg.webCode) return true;
+  const [salt, h] = cfg.webCode.split(":");
+  return crypto.timingSafeEqual(crypto.scryptSync(String(code || ""), salt, 32), Buffer.from(h, "hex"));
+}
+const authToken = () => crypto.createHmac("sha256", cfg.webSecret).update(cfg.webCode).digest("hex");
+function authed(req) {
+  if (!cfg.webCode) return true;
+  const c = (req.headers.cookie || "").split(/;\s*/).find((x) => x.startsWith("ah="))?.slice(3);
+  return !!c && c.length === 64 && crypto.timingSafeEqual(Buffer.from(c), Buffer.from(authToken()));
+}
+async function makeApiKey(pin) {
+  try {
+    cfg.apiKey = await remote.createKey(pin); saveCfg(); targetCache.at = 0; fnCache.at = 0;
+    log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)");
+    startLive();
+    if (cfg.bluetvOn === null) { // Blue TV erkennen → Zusatz einschalten (Geräte der Bridge ändern sich → Neustart)
+      const f = await getFunctions(true);
+      cfg.bluetvOn = !!f.bluetv; saveCfg();
+      log(`Blue TV ${f.bluetv ? "gefunden → Blue-TV-Funktionen eingeschaltet, Neustart" : "nicht installiert → ohne Blue TV"}`);
+      if (f.bluetv) setTimeout(restart, 3000);
+    }
+    return true;
+  } catch (e) { log("API-Schlüssel konnte nicht erzeugt werden:", e.message); return false; }
+}
+function resetPairing() {
+  log("Kopplung zurückgesetzt (neuer Code/neue Bridge) → Neustart");
+  try { fs.rmSync(path.join(DIR, "hap"), { recursive: true, force: true }); } catch { /* egal */ }
+  cfg.pin = newPin(); cfg.username = newMac(); saveCfg();
+  setTimeout(restart, 1500);
+}
+
+// ---------- Selbst-Update (0.2.0, wie Blue TV) ----------
+let updating = false;
+async function restart() {
+  live.stop();
+  try { await bridge.unpublish(); } catch { /* egal */ }
+  process.exit(RESTART_CODE); // Überwachung startet sofort neu (Loader nimmt die neueste Version)
+}
+async function installUpdate() {
+  if (updating) throw new Error("Update läuft bereits");
+  updating = true;
+  try {
+    const r = await updater.update({ link: cfg.updateUrl, configDir: DIR, currentVersion: info.version, log });
+    if (r.status === "installed") setTimeout(restart, 5000); // Remote/Webseite bekommt zuerst „fertig“
+    return r;
+  } finally { updating = false; }
+}
+// Laufende Update-Version nach 2 min als bewährt markieren (sonst Rückfall durch den Loader)
+if (process.env.BLUETV_UPDATE_VERSION) setTimeout(() => updater.markGood(DIR, process.env.BLUETV_UPDATE_VERSION), 120000).unref();
+
+api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(); });
+api.on(uc.Events.EnterStandby, () => log("Remote → Ruhemodus"));
+api.on(uc.Events.ExitStandby, () => log("Remote → wach"));
+api.init(info, setupHandler);
+
+// ---------- Lebenszeichen alle 5 min (0.2.7, Akku): Speicher, CPU, „LÜCKE“ = Plugin war angehalten ----------
+const BEAT_MS = 5 * 60000;
+let lastBeat = Date.now(), lastCpu = process.cpuUsage();
+setInterval(() => {
+  const now = Date.now(), gap = (now - lastBeat) / 1000, cpu = process.cpuUsage(lastCpu);
+  lastBeat = now; lastCpu = process.cpuUsage();
+  const m = process.memoryUsage();
+  const pct = ((cpu.user + cpu.system) / 1000 / (gap * 1000) * 100).toFixed(1);
+  log(`${gap > BEAT_MS * 1.5 / 1000 ? `LÜCKE ${Math.round(gap)} s – Plugin war angehalten! · ` : ""}Lebenszeichen · Speicher ${(m.rss / 1048576).toFixed(1)} MB · CPU ${pct} % · ${paired ? "gekoppelt" : "nicht gekoppelt"} · Home-Verbindungen ${conns} · Live ${live.connected ? "verbunden" : "aus"}`);
+}, BEAT_MS);
+
+// ---------- Konfigurator im Heimnetz: http://<Remote>:9561 ----------
+let targetCache = { at: 0, list: [] };
+async function getTargets(force) {
+  if (!cfg.apiKey) return [];
+  if (!force && Date.now() - targetCache.at < 300000) return targetCache.list;
+  try { targetCache = { at: Date.now(), list: await remote.targets(cfg.apiKey) }; } catch (e) { log("Makro-Liste:", e.message); }
+  return targetCache.list;
+}
+let fnCache = { at: 0, functions: [], players: [], bluetv: false };
+async function getFunctions(force) {
+  if (!cfg.apiKey) return fnCache;
+  if (!force && Date.now() - fnCache.at < 300000) return fnCache;
+  try { fnCache = { at: Date.now(), ...(await remote.remoteFunctions(cfg.apiKey)) }; } catch (e) { log("Funktionen der Remote:", e.message); }
+  return fnCache;
+}
+let lastUpd = { text: `${info.version}`, newer: false };
+function logTail(n) {
+  try { return fs.readFileSync(LOGFILE, "utf8").trimEnd().split("\n").filter((l) => !/Verbindung (von|zu)|Lebenszeichen/.test(l)).slice(-n); } catch { return []; }
+}
+const readBody = (req) => new Promise((resolve) => {
+  let b = ""; req.on("data", (c) => { b += c; if (b.length > 1e5) req.destroy(); });
+  req.on("end", () => { try { resolve(JSON.parse(b || "{}")); } catch { resolve({}); } });
+});
+// Seite mit den Texten der eingestellten Sprache ausliefern (Platzhalter /*TEXTS*/ im HTML)
+function page(file) {
+  const html = fs.readFileSync(path.join(__dirname, "web", file), "utf8");
+  return html.replace("/*TEXTS*/", `window.T = ${JSON.stringify(i18n.webTexts(L))}; window.LANG = ${JSON.stringify(L)};`).replace('<html lang="de">', `<html lang="${L}">`);
+}
+require("http").createServer(async (req, res) => {
+  const u = new URL(req.url || "/", "http://x");
+  const text = (s) => { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); res.end(s); };
+  const json = (o) => { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
+  const html = (s) => { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(s); };
+  // Zugangscode
+  if (u.pathname === "/api/login" && req.method === "POST") {
+    const b = await readBody(req);
+    if (!checkCode(b.code)) { log("Konfigurator: falscher Zugangscode von", req.socket.remoteAddress); await new Promise((r) => setTimeout(r, 1500)); return json({ ok: false }); }
+    res.setHeader("Set-Cookie", `ah=${authToken()}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict`);
+    return json({ ok: true });
+  }
+  if (u.pathname === "/info" && cfg.webCode && !authed(req)) return json({ version: info.version, paired });
+  if (u.pathname !== "/qr.js" && !authed(req)) {
+    if (u.pathname.startsWith("/api/")) { res.writeHead(401, { "Content-Type": "application/json" }); return res.end('{"login":true}'); }
+    return html(page("login.html"));
+  }
+  if (u.pathname === "/" || u.pathname === "/test") return html(page("test.html"));
+  if (u.pathname === "/qr.js") { // QR-Code-Erzeuger für die Kopplung (qrcode-generator, MIT)
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
+    return res.end(fs.readFileSync(require.resolve("qrcode-generator")));
+  }
+  if (u.pathname === "/api/state") {
+    const refresh = u.searchParams.has("refresh");
+    const fns = await getFunctions(refresh);
+    return json({
+      version: info.version, paired, pin: cfg.pin, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode, lang: L, langs: i18n.LANG_NAMES,
+      playing: !state.paused, ad: state.ad,
+      switches: Object.entries(homeSw).map(([n, h]) => ({ n: +n, name: h.name, on: !!state.home[n], action: cfg.actions[n] || { on: "", off: "" }, link: cfg.links[n] || "", momentary: !!cfg.momentary[n] })),
+      keys: BT ? BOX_KEYS : {}, targets: await getTargets(refresh), log: logTail(40), live: live.connected,
+      bluetvOn: BT, bluetvFound: fns.bluetv,
+      bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad, forced: bt.forced, events: lastEvents, players: fns.players },
+      expose: cfg.expose.map((f) => f.id),
+      functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name) })),
+      setupURI: bridge.setupURI(),
+      settings: { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: L, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
+      update: refresh ? (lastUpd = await updateInfo()) : lastUpd,
+    });
+  }
+  if (req.method === "POST" && u.pathname.startsWith("/api/")) {
+    const b = await readBody(req);
+    if (u.pathname === "/api/home") { setHome(+b.n, !!b.on, "Konfigurator"); return json({ ok: true }); }
+    if (u.pathname === "/api/play") {
+      state.paused = !b.on; play.updateCharacteristic(C.On, !!b.on); log(`Blue TV → ${b.on ? "Play" : "Pause"} (von Konfigurator)`);
+      boxKey(b.on ? KEY.PLAY : KEY.PAUSE); return json({ ok: true });
+    }
+    if (u.pathname === "/api/adstart") { testAd("Konfigurator"); return json({ ok: true }); }
+    if (u.pathname === "/api/action" && homeSw[+b.n]) {
+      const ok = (x) => (typeof x === "string" && /^(|key:\d+|(macro|act_on|act_off):[\w.\-]+)$/.test(x) ? x : "");
+      cfg.actions[+b.n] = { on: ok(b.on), off: ok(b.off) }; saveCfg();
+      log(`Aktion für „${homeSw[+b.n].name}“ gespeichert: ein = ${cfg.actions[+b.n].on || "nichts"}, aus = ${cfg.actions[+b.n].off || "nichts"}`);
+      return json({ ok: true });
+    }
+    if (u.pathname === "/api/switches" && Array.isArray(b.list)) {
+      let next = Math.max(0, ...cfg.homeSwitches.map((x) => x.n)) + 1;
+      const list = b.list.slice(0, 100).map((x) => ({ n: Number.isInteger(x.n) && x.n > 0 ? x.n : next++, name: String(x.name || "").trim().slice(0, 40) }))
+        .filter((x) => x.name);
+      const keep = new Set(list.map((x) => x.n));
+      for (const k of Object.keys(cfg.actions)) if (!keep.has(+k)) delete cfg.actions[k];
+      for (const k of Object.keys(cfg.links)) if (!keep.has(+k)) delete cfg.links[k];
+      for (const k of Object.keys(cfg.momentary)) if (!keep.has(+k)) delete cfg.momentary[k];
+      cfg.homeSwitches = list; saveCfg();
+      log(`Home-Schalter gespeichert (${list.length}): ${list.map((x) => x.name).join(", ") || "keine"} → Neustart`);
+      setTimeout(restart, 1500);
+      return json({ ok: true, restart: true });
+    }
+    // 0.3.0: Auswahl der Blue-TV-Funktionen für Apple Home → Neustart (Geräte der Bridge ändern sich)
+    if (u.pathname === "/api/expose" && Array.isArray(b.ids)) {
+      const fns = (await getFunctions(true)).functions;
+      const keepOld = cfg.expose.filter((f) => b.ids.includes(f.id) && !fns.some((x) => x.id === f.id)); // gerade nicht lesbar → behalten
+      cfg.expose = [...fns.filter((f) => b.ids.includes(f.id)), ...keepOld].slice(0, 100);
+      saveCfg();
+      log(`Funktionen für Apple Home (${cfg.expose.length}): ${cfg.expose.map((f) => f.id).join(", ") || "keine"} → Neustart`);
+      setTimeout(restart, 1500);
+      return json({ ok: true, restart: true });
+    }
+    if (u.pathname === "/api/settings") {
+      let restartNeeded = false;
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(b.box || "") && b.box !== cfg.box) { cfg.box = b.box; try { adb?.close(); } catch { /* egal */ } adb = null; }
+      if (typeof b.updateUrl === "string") cfg.updateUrl = b.updateUrl.trim();
+      if (["ciao", "bonjour-hap", "avahi"].includes(b.advertiser) && b.advertiser !== cfg.advertiser) { cfg.advertiser = b.advertiser; restartNeeded = true; }
+      if (i18n.LANGS.includes(b.lang) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
+      if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
+      if (b.adDelay !== undefined && Number.isFinite(+b.adDelay)) cfg.adDelay = Math.min(30, Math.max(0, +b.adDelay));
+      if (typeof b.bluetvOn === "boolean" && b.bluetvOn !== BT) { cfg.bluetvOn = b.bluetvOn; restartNeeded = true; }
+      saveCfg(); log("Einstellungen gespeichert:", { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: cfg.bluetvOn });
+      if (restartNeeded) setTimeout(restart, 1500);
+      return json({ ok: true, restart: restartNeeded });
+    }
+    if (u.pathname === "/api/apikey") return json({ ok: await makeApiKey(String(b.pin || "").trim()) });
+    if (u.pathname === "/api/update") {
+      try { const r = await installUpdate(); return json({ ok: true, ...r, restart: r.status === "installed" }); }
+      catch (e) { return json({ ok: false, error: e.message }); }
+    }
+    if (u.pathname === "/api/reset" && b.confirm === "RESET") { resetPairing(); return json({ ok: true, restart: true }); }
+    if (u.pathname === "/api/momentary" && homeSw[+b.n]) {
+      if (b.on) cfg.momentary[+b.n] = true; else delete cfg.momentary[+b.n];
+      saveCfg(); log(`„${homeSw[+b.n].name}“ ist ${b.on ? "jetzt ein Taster (geht nach 1 s aus)" : "wieder ein normaler Schalter"}`);
+      return json({ ok: true });
+    }
+    if (u.pathname === "/api/link" && homeSw[+b.n]) {
+      const id = typeof b.activity === "string" && /^[\w.\-]*$/.test(b.activity) ? b.activity : "";
+      if (id) { cfg.links[+b.n] = id; live.watchIds([id]).catch(() => {}); } else delete cfg.links[+b.n];
+      saveCfg(); linkHold[+b.n] = 0;
+      log(`„${homeSw[+b.n].name}“ folgt ${id ? "Aktivität " + id : "keiner Aktivität mehr"}`);
+      return json({ ok: true });
+    }
+  }
+  if (u.pathname === "/log") {
+    let out = "";
+    for (const f of [LOGFILE + ".1", LOGFILE]) { try { out += fs.readFileSync(f, "utf8"); } catch { /* fehlt */ } }
+    return text(out.slice(-200000));
+  }
+  // 0.9.0: Diagnose für Fehlermeldungen – nichts Geheimes, Adressen und Codes unkenntlich
+  if (u.pathname === "/api/diagnose") {
+    const redact = (x) => String(x).replace(/\b\d{3}-\d{2}-\d{3}\b/g, "***-**-***").replace(/X-HM:\/\/\S+/g, "X-HM://***")
+      .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "x.x.x.x").replace(/([0-9A-F]{2}:){5}[0-9A-F]{2}/gi, "**:**:**:**:**:**");
+    const m = process.memoryUsage();
+    const d = {
+      created: new Date().toISOString(), driver: info.driver_id, version: info.version, node: process.version, arch: process.arch,
+      uptime_s: Math.round((Date.now() - T0) / 1000), rss_mb: +(m.rss / 1048576).toFixed(1), lang: L, paired, homeConnections: conns,
+      accessories: Object.keys(bridge.bridgedAccessories).length, advertiser: cfg.advertiser, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode,
+      live: live.connected, bluetvOn: BT, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, box: cfg.box ? "set" : "empty",
+      bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad }, updateUrl: cfg.updateUrl ? "set" : "empty",
+      homeSwitches: cfg.homeSwitches.length, actions: Object.keys(cfg.actions).length, links: Object.keys(cfg.links).length,
+      momentary: Object.keys(cfg.momentary).length, expose: cfg.expose.map((f) => `${f.kind}:${f.entity}`),
+      log: logTail(300).map(redact),
+    };
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="apple-home-bridge-diagnose-${new Date().toISOString().slice(0, 10)}.json"` });
+    return res.end(JSON.stringify(d, null, 2));
+  }
+  if (u.pathname === "/info") {
+    const m = process.memoryUsage();
+    return json({ version: info.version, node: process.version, arch: process.arch, pin: cfg.pin, paired, advertiser: cfg.advertiser, lang: L,
+      uptime_s: Math.round((Date.now() - T0) / 1000), rss_mb: +(m.rss / 1048576).toFixed(1), conns, live: live.connected,
+      bluetvOn: BT, bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad }, home: state.home });
+  }
+  res.writeHead(404); res.end();
+}).on("error", (e) => log("Konfigurator nicht verfügbar:", e.message)).listen(WEB_PORT);
+
+log(`${info.name.de} ${info.version} gestartet (Node ${process.version}, ${process.arch}, hap-nodejs ${hap.HAPLibraryVersion()}, Sprache ${L}), Konfiguration: ${CFGFILE}`);
+publish();
+startLive();
+process.on("SIGTERM", async () => { live.stop(); try { await bridge.unpublish(); } catch { /* egal */ } process.exit(0); });

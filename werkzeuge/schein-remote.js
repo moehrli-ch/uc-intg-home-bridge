@@ -1,0 +1,58 @@
+"use strict";
+// Mac-Testwerkzeug (nicht im Paket): Schein-Remote mit REST + WebSocket (entity_change) auf Port 8799.
+// Spielt Blue TV (Player, Auto-Skip, „Werbung jetzt überspringen“, Beta-Guide), eine Aktivität, ein Makro, eine Hue-Lampe.
+// Start: node werkzeuge/schein-remote.js  · Plugin dazu mit UC_CORE_URL=http://127.0.0.1:8799 starten.
+// Zustand ändern: http://127.0.0.1:8799/mock/push?id=<entity>&a=<JSON der Attribute>
+const http = require("http");
+const path = require("path");
+const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
+
+const E = {
+  "bluetv_swisscom.main.bluetv": { entity_type: "media_player", name: { de: "Blue TV" }, features: ["play_pause"], attributes: { state: "PLAYING", media_artist: "8 RTL · Replay" } },
+  "bluetv_swisscom.main.bluetv_autoskip": { entity_type: "switch", name: { de: "Werbung überspringen", en: "Skip ads" }, attributes: { state: "ON" } },
+  "bluetv_swisscom.main.bluetv_skipnow": { entity_type: "button", name: { de: "Werbung jetzt überspringen", en: "Skip ad now" }, attributes: { state: "AVAILABLE" } },
+  "bluetv_swisscom_beta.main.bluetv_v4": { entity_type: "media_player", name: { de: "Blue TV 0.4 (Beta)" }, features: ["guide"], attributes: { state: "ON" } },
+  "uc.main.bluray": { entity_type: "activity", name: { de: "Blu-ray", en: "Blu-ray" }, attributes: { state: "OFF" } },
+  "uc.main.kino": { entity_type: "macro", name: { de: "Kino", en: "Cinema" }, attributes: {} },
+  "hue.main.lampe": { entity_type: "switch", name: { de: "Stehlampe", en: "Floor lamp" }, attributes: { state: "OFF" } },
+};
+const clients = new Set();
+function push(id, attrs) {
+  Object.assign(E[id].attributes, attrs);
+  const m = JSON.stringify({ kind: "event", msg: "entity_change", msg_data: { entity_id: id, new_state: { attributes: attrs } } });
+  for (const c of clients) c.send(m);
+}
+const srv = http.createServer((req, res) => {
+  let b = "";
+  req.on("data", (c) => (b += c));
+  req.on("end", () => {
+    const u = new URL(req.url, "http://x");
+    res.setHeader("Content-Type", "application/json");
+    const list = (pred) => Object.entries(E).filter(pred).map(([id, e]) => ({ entity_id: id, integration_id: id.split(".").slice(0, 2).join("."), ...e }));
+    if (u.pathname === "/api/pub/login") { res.setHeader("Set-Cookie", "id=abc; Path=/"); return res.end("{}"); }
+    if (u.pathname === "/api/pub/logout") return res.end("{}");
+    if (u.pathname === "/api/auth/api_keys") { res.statusCode = req.method === "POST" ? 201 : 200; return res.end(req.method === "POST" ? '{"api_key":"testkey"}' : "[]"); }
+    if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "bluetv_swisscom.main", name: { de: "Swisscom Blue TV" } }, { integration_id: "bluetv_swisscom_beta.main", name: { de: "Swisscom Blue TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));
+    if (u.pathname === "/api/entities") return res.end(JSON.stringify(+u.searchParams.get("page") > 1 ? [] : list(() => true)));
+    if (u.pathname === "/api/activities") return res.end(JSON.stringify(list(([, e]) => e.entity_type === "activity")));
+    if (u.pathname === "/api/macros") return res.end(JSON.stringify(list(([, e]) => e.entity_type === "macro")));
+    const m = u.pathname.match(/^\/api\/entities\/([^/]+)(\/command)?$/);
+    if (m) {
+      const id = decodeURIComponent(m[1]);
+      if (!E[id]) { res.statusCode = 404; return res.end("{}"); }
+      if (!m[2]) return res.end(JSON.stringify({ entity_id: id, ...E[id] }));
+      const c = JSON.parse(b || "{}").cmd_id;
+      console.log("BEFEHL", id, c);
+      if (c === "switch.on" || c === "activity.on") setTimeout(() => push(id, { state: "ON" }), 300);
+      if (c === "switch.off" || c === "activity.off") setTimeout(() => push(id, { state: "OFF" }), 300);
+      return res.end("{}");
+    }
+    if (u.pathname === "/mock/push") { push(u.searchParams.get("id"), JSON.parse(u.searchParams.get("a"))); return res.end("{}"); }
+    res.statusCode = 404; res.end("{}");
+  });
+});
+new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) => {
+  console.log("WS verbunden, Anmeldung:", req.headers.authorization ? "Bearer …" : "keine");
+  clients.add(ws); ws.on("close", () => clients.delete(ws));
+});
+srv.listen(8799, () => console.log("Schein-Remote auf Port 8799"));
