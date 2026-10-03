@@ -7,6 +7,8 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 
 🇩🇪 [Deutsche Kurzanleitung weiter unten](#deutsch)
 
+**Installation guide in your language:** [Deutsch](docs/INSTALL.de.md) · [English](docs/INSTALL.en.md) · [Français](docs/INSTALL.fr.md) · [Italiano](docs/INSTALL.it.md) · [Español](docs/INSTALL.es.md) · [Português](docs/INSTALL.pt.md) · [Nederlands](docs/INSTALL.nl.md) · [Dansk](docs/INSTALL.da.md) · [Svenska](docs/INSTALL.sv.md) · [Norsk](docs/INSTALL.no.md) · [Polski](docs/INSTALL.pl.md) · [Magyar](docs/INSTALL.hu.md)
+
 ## What you can do
 
 - **Remote functions in Apple Home and Siri:** activities (on/off with state), macros, and switches/buttons of all your

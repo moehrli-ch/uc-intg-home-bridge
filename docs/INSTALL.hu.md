@@ -1,0 +1,29 @@
+# Apple Home Bridge – telepítés
+
+*Nem hivatalos – nem az Unfolded Circle készítette, nincs HomeKit-tanúsítvány. Állapot: béta.*
+
+A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon** alkalmazásba hozza – vezérelhető Sirivel, az Otthon appal és automatizálásokkal, mindkét irányban. Példa: **szünet → felkapcsol a lámpa**, hogy a mosdóig vezető út világos legyen.
+
+## Feltételek
+- Unfolded Circle Remote 3 (tesztelve) vagy Remote Two (még nem tesztelt)
+- iPhone az **Otthon** appal; automatizáláshoz **otthoni központ** (Apple TV vagy HomePod)
+- A távirányító **webes konfigurátorának PIN-kódja**
+
+## Telepítés
+1. Töltsd le az `applehome_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+2. Webes konfigurátor → **Integrációk → Hozzáadás → Egyéni telepítése** → válaszd ki a fájlt.
+3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a konfigurátor címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
+
+## Párosítás az Apple Otthonnal (egyszer)
+1. Nyisd meg a **konfigurátort**: `http://<a távirányító IP-címe>:9561` (írd be: `http://`).
+2. iPhone: Otthon app → **+ → Kiegészítő hozzáadása** → olvasd be a konfigurátor **QR-kódját**.
+3. „Nem tanúsított kiegészítő” → **Hozzáadás mindenképp** → válassz szobát → Kész.
+
+## Funkciók kiválasztása
+Konfigurátor → **Beállítások** → add meg: **Távirányító PIN** → **API-kulcs létrehozása** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Mentés**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
+
+## Frissítések
+Konfigurátor → **Beállítások** → **Frissítés telepítése** (vagy a távirányítón: integráció → beállítás indítása → „Frissítés telepítése most”). **Soha ne töltsd fel újra** – különben megszűnik a párosítás az Apple Otthonnal.
+
+## Hiba bejelentése
+Konfigurátor → **Beállítások** → mentsd: **Diagnosztika hibajelentéshez** (párosítási adatok, kód, PIN, kulcs és IP-címek nélkül), nyiss egy issue-t a GitHubon, és csatold a fájlt.

@@ -1,0 +1,29 @@
+# Apple Home Bridge – Installation
+
+*Unofficial – not made by Unfolded Circle, not HomeKit certified. Status: beta.*
+
+Brings activities, macros and switches of your remote into **Apple Home** – controllable with Siri, the Home app and automations, in both directions. Example: **pause pressed → lights on**, so the way to the loo is bright.
+
+## Requirements
+- Unfolded Circle Remote 3 (tested) or Remote Two (not tested yet)
+- iPhone with the **Home app**; for automations a **home hub** (Apple TV or HomePod)
+- The **web configurator PIN** of the remote
+
+## Installation
+1. Download `applehome_bridge-v<version>-aarch64.tar.gz` from **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+2. Web configurator of the remote → **Integrations → Add new → Install custom** → choose the file.
+3. Finish the setup with **Next** – it shows the pairing code and the configurator address. Updates come from GitHub automatically (preset).
+
+## Pair with Apple Home (once)
+1. Open the **configurator**: `http://<IP of your remote>:9561` (type `http://`).
+2. iPhone: Home app → **+ → Add accessory** → scan the **QR code** in the configurator.
+3. "Uncertified accessory" → **Add anyway** → choose a room → Done.
+
+## Choose functions
+Configurator → **Settings** → enter the **Remote PIN** → **Create API key** (once, the PIN is not stored). Then tick activities, macros and switches under **Functions** → **Save**. Create your own home switches for remote buttons under **Switches**.
+
+## Updates
+Configurator → **Settings** → **Install update** (or on the remote: integration → Start setup → tick "Install update now"). **Never re-upload** – that deletes the pairing with Apple Home.
+
+## Reporting a problem
+Configurator → **Settings** → save **Diagnostics for bug report** (no pairing data, code, PIN, key or IP addresses), open an issue on GitHub and attach the file.

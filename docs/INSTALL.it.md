@@ -1,0 +1,29 @@
+# Apple Home Bridge – Installazione
+
+*Non ufficiale – non realizzata da Unfolded Circle, non certificata HomeKit. Stato: beta.*
+
+Porta attività, macro e interruttori del telecomando in **Apple Casa** – controllabili con Siri, l'app Casa e automazioni, in entrambe le direzioni. Esempio: **pausa → luce accesa**, per andare in bagno con la luce.
+
+## Requisiti
+- Unfolded Circle Remote 3 (testato) o Remote Two (non ancora testato)
+- iPhone con l'**app Casa**; per le automazioni un **hub domestico** (Apple TV o HomePod)
+- Il **PIN del configuratore web** del telecomando
+
+## Installazione
+1. Scaricare `applehome_bridge-v<versione>-aarch64.tar.gz` da **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+2. Configuratore web → **Integrazioni → Aggiungi → Installa personalizzata** → scegliere il file.
+3. Completare la configurazione con **Avanti** – mostra il codice di abbinamento e l'indirizzo del configuratore. Gli aggiornamenti arrivano automaticamente da GitHub (preimpostato).
+
+## Abbinare ad Apple Casa (una volta)
+1. Aprire il **configuratore**: `http://<IP del telecomando>:9561` (digitare `http://`).
+2. iPhone: app Casa → **+ → Aggiungi accessorio** → scansionare il **codice QR** del configuratore.
+3. «Accessorio non certificato» → **Aggiungi comunque** → scegliere una stanza → Fine.
+
+## Scegliere le funzioni
+Configuratore → **Impostazioni** → inserire il **PIN del telecomando** → **Crea chiave API** (una volta, il PIN non viene salvato). Poi spuntare attività, macro e interruttori in **Funzioni** → **Salva**. I tuoi interruttori per i tasti si creano in **Interruttori**.
+
+## Aggiornamenti
+Configuratore → **Impostazioni** → **Installa aggiornamento** (oppure sul telecomando: integrazione → avvia configurazione → spunta «Installa ora l'aggiornamento»). **Mai ricaricare il pacchetto** – altrimenti l'abbinamento con Apple Casa va perso.
+
+## Segnalare un problema
+Configuratore → **Impostazioni** → salvare **Diagnostica per segnalazione** (senza dati di abbinamento, codice, PIN, chiave o indirizzi IP), aprire una issue su GitHub e allegare il file.

@@ -1,0 +1,29 @@
+# Apple Home Bridge – Installatie
+
+*Onofficieel – niet gemaakt door Unfolded Circle, niet HomeKit-gecertificeerd. Status: bèta.*
+
+Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Apple Woning** – te bedienen met Siri, de Woning-app en automatiseringen, in beide richtingen. Voorbeeld: **pauze → licht aan**, zodat de weg naar het toilet verlicht is.
+
+## Vereisten
+- Unfolded Circle Remote 3 (getest) of Remote Two (nog niet getest)
+- iPhone met de **Woning-app**; voor automatiseringen een **woninghub** (Apple TV of HomePod)
+- De **pincode van de webconfigurator**
+
+## Installatie
+1. Download `applehome_bridge-v<versie>-aarch64.tar.gz` bij **Releases**: https://github.com/moehrli-ch/uc-intg-apple-home-bridge/releases
+2. Webconfigurator → **Integraties → Toevoegen → Aangepaste installeren** → kies het bestand.
+3. De instelling afronden met **Volgende** – die toont de koppelcode en het adres van de configurator. Updates komen automatisch van GitHub (vooraf ingesteld).
+
+## Koppelen met Apple Woning (eenmalig)
+1. Open de **configurator**: `http://<IP van je afstandsbediening>:9561` (typ `http://`).
+2. iPhone: Woning-app → **+ → Accessoire toevoegen** → scan de **QR-code** in de configurator.
+3. „Niet-gecertificeerd accessoire" → **Toch toevoegen** → kies een ruimte → Gereed.
+
+## Functies kiezen
+Configurator → **Instellingen** → **Remote-pincode** invoeren → **API-sleutel maken** (eenmalig, de pincode wordt niet opgeslagen). Daarna onder **Functies** activiteiten, macro's en schakelaars aanvinken → **Opslaan**. Eigen schakelaars voor de knoppen maak je onder **Schakelaars**.
+
+## Updates
+Configurator → **Instellingen** → **Update installeren** (of op de remote: integratie → instelling starten → 'Update nu installeren' aanvinken). **Nooit opnieuw uploaden** – dan gaat de koppeling met Apple Woning verloren.
+
+## Probleem melden
+Configurator → **Instellingen** → **Diagnose voor foutmelding** opslaan (zonder koppelgegevens, code, pincode, sleutel of IP-adressen), op GitHub een issue openen en het bestand bijvoegen.
