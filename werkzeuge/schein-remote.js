@@ -13,7 +13,8 @@ const E = {
   "bluetv_swisscom.main.bluetv_skipnow": { entity_type: "button", name: { de: "Werbung jetzt überspringen", en: "Skip ad now" }, attributes: { state: "AVAILABLE" } },
   "bluetv_swisscom_beta.main.bluetv_v4": { entity_type: "media_player", name: { de: "Blue TV 0.4 (Beta)" }, features: ["guide"], attributes: { state: "ON" } },
   "uc.main.bluray": { entity_type: "activity", name: { de: "Blu-ray", en: "Blu-ray" }, attributes: { state: "OFF" } },
-  "uc.main.kino": { entity_type: "macro", name: { de: "Kino", en: "Cinema" }, attributes: {} },
+  "uc.main.ohnename": { entity_type: "activity", name: {}, attributes: { state: "OFF" } }, // 0.9.4: Remote ohne Namen (Test-Labor)
+  "uc.main.kino": { entity_type: "macro", name: { de_DE: "Kino", en: "Cinema" }, attributes: {} },
   "hue.main.lampe": { entity_type: "switch", name: { de: "Stehlampe", en: "Floor lamp" }, attributes: { state: "OFF" } },
 };
 const clients = new Set();

@@ -49,7 +49,9 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
     const main = chars.find((ch) => /^(On|Programmable Switch Event|Occupancy Detected)$/.test(ch.description));
     if (main) map[name] = `${a.aid}.${main.iid}`;
   }
-  check(Object.keys(map).length === 16, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
+  check(Object.keys(map).length === 17, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
+  if (st.lang === "de") check(map.Kino && !map.Cinema, "Name auf Deutsch, auch wenn die Remote de_DE liefert (Kino statt Cinema)");
+  check(Object.keys(map).some((k) => k.startsWith(N("kindActivity"))), `Aktivität ohne Namen heisst „${N("kindActivity")}“ statt „?“`);
   const rev = Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
   let ev = [];
   const c2 = new HttpClient(cfg.username, "127.0.0.1", 51826, pd);

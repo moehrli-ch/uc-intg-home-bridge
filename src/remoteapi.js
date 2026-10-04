@@ -58,18 +58,28 @@ async function createKey(pin) {
   }
 }
 
-const nameOf = (n) => (typeof n === "string" ? n : n?.de || n?.de_CH || n?.en || n?.en_US || Object.values(n || {})[0] || "?");
+/**
+ * 0.9.4: Name in der gewünschten Sprache. Die Remote liefert z. B. { de_DE: "Fernsehen", en: "Watch TV" } (Test-Labor 04.10.):
+ * zuerst genau die Sprache, dann jede Variante davon (de_DE, de_CH), dann Englisch, dann irgendein Name; ohne Namen "".
+ */
+function nameOf(n, lang = "de") {
+  if (typeof n === "string") return n.trim();
+  const o = n || {}, keys = Object.keys(o).filter((k) => typeof o[k] === "string" && o[k].trim());
+  const pick = (l) => keys.find((k) => k === l) || keys.find((k) => k.split(/[_-]/)[0] === l);
+  const k = pick(lang) || pick("en") || keys[0];
+  return k ? o[k].trim() : "";
+}
 
 /** Makros und Aktivitäten der Remote: [{id, name, type: "macro"|"activity"}] */
-async function targets(key) {
+async function targets(key, lang = "de") {
   const auth = "Bearer " + key;
   const [macros, acts] = await Promise.all([
     request("GET", "/api/macros?limit=100", { auth }).catch(() => []),
     request("GET", "/api/activities?limit=100", { auth }),
   ]);
   const list = [];
-  for (const m of macros || []) list.push({ id: m.entity_id || m.id, name: nameOf(m.name), type: "macro" });
-  for (const a of acts || []) list.push({ id: a.entity_id || a.id, name: nameOf(a.name), type: "activity" });
+  for (const m of macros || []) list.push({ id: m.entity_id || m.id, name: nameOf(m.name, lang) || m.entity_id, type: "macro" });
+  for (const a of acts || []) list.push({ id: a.entity_id || a.id, name: nameOf(a.name, lang) || a.entity_id, type: "activity" });
   return list.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name, "de"));
 }
 
@@ -93,7 +103,7 @@ function entity(key, id) {
  * → { functions: [{ id, kind: "switch"|"button"|"activity"|"macro"|"cmd", entity, cmd?, name, intg, group }],
  *     players: [{ id, name }], bluetv: bool }
  */
-async function remoteFunctions(key) {
+async function remoteFunctions(key, lang = "de") {
   const auth = "Bearer " + key;
   const ents = [];
   for (let page = 1; page <= 10; page++) { // die Remote liefert höchstens 100 pro Seite
@@ -102,7 +112,7 @@ async function remoteFunctions(key) {
     if (!list || list.length < 100) break;
   }
   const intgNames = {};
-  try { for (const i of await request("GET", "/api/intg/instances?limit=100", { auth })) intgNames[i.integration_id] = nameOf(i.name); } catch { /* nur ohne Gruppennamen */ }
+  try { for (const i of await request("GET", "/api/intg/instances?limit=100", { auth })) intgNames[i.integration_id] = nameOf(i.name, lang); } catch { /* nur ohne Gruppennamen */ }
   const out = [], players = [];
   let bluetv = false;
   for (const e of ents) {
@@ -118,9 +128,9 @@ async function remoteFunctions(key) {
     else if (e.entity_type === "activity") out.push({ id: e.entity_id, kind: "activity", ...base });
     else if (e.entity_type === "macro") out.push({ id: e.entity_id, kind: "macro", ...base });
     else if (e.entity_type === "media_player") {
-      if (isBluetv) players.push({ id: e.entity_id, name: nameOf(name) });
+      if (isBluetv) players.push({ id: e.entity_id, name: nameOf(name, lang) });
       if ((e.features || []).includes("guide")) {
-        const n = nameOf(name);
+        const n = nameOf(name, lang);
         out.push({ id: e.entity_id + "#guide", kind: "cmd", cmd: "media_player.guide", ...base, name: { de: `TV-Guide (${n})`, en: `TV guide (${n})` } });
       }
     }

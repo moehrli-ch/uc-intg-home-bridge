@@ -51,6 +51,8 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
    never have to type a key; the PIN is not stored. Needed for activities, macros, switches of other integrations and blue TV.
 7. Configurator → **Functions**: tick what should appear in Apple Home → *Save*.
 
+Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI-HILFE.md#prompt-to-copy-english)
+
 > ⚠️ Install only once. **Never re-upload a new version** – the remote deletes the integration's data and with it the
 > pairing. New versions come via self-update (configurator → Settings → *Install update*).
 
@@ -122,7 +124,10 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 
 **Installation:** Paket aus den [Releases](../../releases) → Web-Konfigurator der Remote → *Integrationen → Hinzufügen →
 Eigene installieren* → Einrichtung → **`http://<IP der Remote>:9561`** öffnen → mit dem **QR-Code** in der Home-App koppeln →
-*Einstellungen → Remote-PIN → API-Schlüssel erzeugen* → unter *Funktionen* auswählen, was in Apple Home erscheinen soll.
+*Einstellungen* → **PIN des Web-Konfigurators** eingeben (Zahlencode, steht auf der Remote unter *Einstellungen → Web-Konfigurator*)
+→ **Mit der Remote verbinden** → unter *Funktionen* auswählen, was in Apple Home erscheinen soll.
+
+Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/KI-HILFE.md)
 
 **Wichtig:** Nur einmal installieren, danach nur noch per Selbst-Update – neu hochladen löscht die Kopplung.
 Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt.

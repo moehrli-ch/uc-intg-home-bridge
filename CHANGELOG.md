@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.5 – 2026-10-04
+- The info sensor on the remote shows code and pairing state right after setup (was empty until something changed)
+- New guide **docs/KI-HILFE.md**: prompt to copy for Claude or another AI assistant (setup step by step, automations)
+- *Deutsch:* Info-Sensor auf der Remote zeigt Code und Kopplung gleich nach der Einrichtung; neue Anleitung „Einrichtung mit KI-Hilfe“ (Prompt zum Kopieren)
+
+## 0.9.4 – 2026-10-04
+- Names in the language of the remote also when the remote sends regional codes (e.g. `de_DE`: "Kino" instead of "Cinema")
+- Functions without a name are called "Activity", "Macro" … instead of "?"
+- Names are cleaned for Apple Home (no emojis or symbols at the start or end, at most 64 characters)
+- At most 149 devices per bridge (Apple Home limit) – anything beyond is left out and noted in the log
+- blue TV information is read from the main integration only (the beta port 9558 no longer exists)
+- *Deutsch:* Namen in der Sprache der Remote (auch bei de_DE), kein „?“ mehr, Namen für Apple Home bereinigt, höchstens 149 Geräte
+
 ## 0.9.3 – 2026-10-04
 - **Language follows the remote** automatically (configurator, setup and accessory names); can still be chosen under
   *Settings → Language*. Before pairing, the configurator uses the browser language.

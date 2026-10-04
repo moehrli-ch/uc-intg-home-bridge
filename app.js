@@ -98,9 +98,15 @@ function accessory(name, key) {
   bridge.addBridgedAccessory(a);
   return a;
 }
+// 0.9.4: Apple Home will Namen ohne Emojis/Sonderzeichen am Anfang/Ende, höchstens 64 Zeichen (Test-Labor 04.10.)
+function hkName(s) {
+  return String(s || "").replace(/[^\p{L}\p{N} '\-.,&+]/gu, " ").replace(/\s+/g, " ")
+    .slice(0, 58).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""); // 58: Platz für Zusatz „ 2“; erst kürzen, dann Enden putzen
+}
 // doppelte Namen verwirren Siri → Nummer anhängen
 const usedNames = new Set([BRIDGE_NAME.toLowerCase()]);
 function uniqueName(wanted, suffix) {
+  wanted = hkName(wanted) || hkName(suffix) || "Home";
   let name = wanted;
   // 0.3.5: ohne Zusatz „2“, „3“ … (vorher leerer Zusatz → „blue TV “ mit unsichtbarem Leerzeichen, für Siri gleich)
   if (usedNames.has(name.toLowerCase())) {
@@ -146,7 +152,7 @@ const EV = {
 };
 const adSensor = BT ? accessory(uniqueName(N("adSensor"), ""), "adrunning").addService(S.OccupancySensor, N("adSensor")) : noop;
 adSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (state.ad ? 1 : 0));
-// 0.3.7: Sensor „Spielfilm läuft“ – Sendungsart von Blue TV ab 0.5.3 (http://127.0.0.1:9556/now, Beta 9558: film true/false)
+// 0.3.7: Sensor „Spielfilm läuft“ – Sendungsart von Blue TV ab 0.5.3 (http://127.0.0.1:9556/now: film true/false; Beta-Port 9558 seit 04.10. weg)
 const filmSensor = BT ? accessory(uniqueName(N("filmSensor"), "2"), "filmsensor").addService(S.OccupancySensor, N("filmSensor")) : noop;
 filmSensor.getCharacteristic(C.OccupancyDetected).onGet(() => (bt.film ? 1 : 0));
 const pausedSensor = BT ? accessory(uniqueName(N("pausedSensor"), "2"), "pausedsensor").addService(S.OccupancySensor, N("pausedSensor")) : noop;
@@ -165,7 +171,7 @@ function setAdSensor(on) { state.ad = on; adSensor.updateCharacteristic(C.Occupa
 // Nr. n behält immer dieselbe Kennung (home<n> / applehome_home<n>) → Automationen und Remote-Tasten bleiben
 const homeSw = {};
 cfg.homeSwitches.forEach(({ n, name: wanted }) => {
-  const name = uniqueName(wanted, n);
+  const name = uniqueName(wanted || `Home ${n}`, n);
   state.home[n] = false;
   const sv = accessory(name, "home" + n).addService(S.Switch, name);
   sv.getCharacteristic(C.On)
@@ -178,10 +184,15 @@ cfg.homeSwitches.forEach(({ n, name: wanted }) => {
 const STATEFUL = new Set(["switch", "activity"]);
 const CMD = { switch: ["switch.on", "switch.off"], activity: ["activity.on", "activity.off"], button: ["button.push"], macro: ["macro.run"] };
 const btFn = {}; // id → { f, sv }
+// 0.9.4: Apple Home nimmt höchstens 150 Geräte pro Bridge (Bridge selbst + 149) – was darüber geht, wird ausgelassen
+const MAX_ACC = 149;
+const fnKind = (f) => N({ activity: "kindActivity", macro: "kindMacro" }[f.kind] || "kindFunction");
+state.skipped = 0;
 for (const f of cfg.expose) {
-  const base = remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name);
+  if (bridge.bridgedAccessories.length >= MAX_ACC) { state.skipped++; continue; }
+  const base = remote.nameOf(f.name, L) || fnKind(f); // ohne Namen: „Aktivität“, „Aktivität 2“ …
   // Blue-TV-Funktionen bekommen „Blue TV“ vorne, damit Siri sie von anderen unterscheidet
-  const name = uniqueName(f.intg?.startsWith("bluetv_swisscom") && !/^blue tv/i.test(base) ? `Blue TV ${base}` : base, N({ activity: "kindActivity", macro: "kindMacro" }[f.kind] || "kindFunction"));
+  const name = uniqueName(f.intg?.startsWith("bluetv_swisscom") && !/^blue tv/i.test(base) ? `Blue TV ${base}` : base, fnKind(f));
   const stateful = STATEFUL.has(f.kind);
   const sv = accessory(name, "fn:" + f.id).addService(S.Switch, name);
   sv.getCharacteristic(C.On)
@@ -196,6 +207,7 @@ for (const f of cfg.expose) {
     });
   btFn[f.id] = { f, sv };
 }
+if (state.skipped) log(`Apple Home erlaubt höchstens ${MAX_ACC} Geräte pro Bridge – ${state.skipped} Funktion(en) ausgelassen. Im Konfigurator weniger auswählen.`);
 async function remoteCmd(entity, cmd, why) {
   if (!cfg.apiKey) { log(`${why}: kein API-Schlüssel – Konfigurator → Einstellungen → Remote-PIN`); return false; }
   const t = Date.now();
@@ -211,10 +223,10 @@ const BOX_KEYS = { 126: "Play", 127: "Pause", 85: "Play/Pause", 86: "Stop", 90: 
   166: "CH +", 167: "CH −", 3: "Home", 4: "Back", 23: "OK", 172: "Guide", 165: "Info",
   24: "Vol +", 25: "Vol −", 164: "Mute", 26: "Power" };
 let adb = null;
-// 0.9.0: Box-Adresse vom Blue-TV-Plugin (normal 9556, Beta 9558) – dann muss niemand eine IP eintragen
+// 0.9.0: Box-Adresse vom Blue-TV-Plugin (Port 9556; Beta 9558 gibt es seit 04.10. nicht mehr) – dann muss niemand eine IP eintragen
 async function boxHost() {
   if (cfg.box) return cfg.box;
-  for (const port of [9556, 9558]) {
+  for (const port of [9556]) {
     try {
       const j = await new Promise((ok, no) => require("http").get(`http://127.0.0.1:${port}/info`, { timeout: 2000 }, (r) => {
         let t = ""; r.on("data", (c) => (t += c)); r.on("end", () => { try { ok(JSON.parse(t)); } catch (e) { no(e); } });
@@ -297,7 +309,7 @@ setInterval(() => {
 const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: null, stTimer: null, title: null, film: false, kind: null };
 // Sendungsart nur beim Sendungswechsel fragen (Katalog antwortet nach ein paar Sekunden) – kein Dauer-Abfragen (Akku)
 let nowTimers = [];
-function bluetvNowPort() { return cfg.bluetvEntity.startsWith("bluetv_swisscom_beta.") ? 9558 : 9556; }
+function bluetvNowPort() { return 9556; } // 0.9.4: nur noch Hauptversion (TV-Box Plus), Beta 9558 entfernt
 function fetchNow() {
   return new Promise((ok) => {
     require("http").get(`http://${process.env.BLUETV_NOW_HOST || "127.0.0.1"}:${bluetvNowPort()}/now`, { timeout: 3000 }, (res) => {
@@ -431,10 +443,11 @@ function testAd(from) {
   testTimer = setTimeout(() => { if (!bt.ad) { setAdSensor(false); fire("adEnd", "Test vorbei"); } }, 30000);
 }
 let infoText = "";
-function pushInfo() {
+// 0.9.5: force = immer senden – der Sensor wird erst nach dem Verbinden abonniert, sonst bliebe er leer (Test-Labor 04.10.)
+function pushInfo(force = false) {
   const st = (k) => i18n.t(i18n.SETUP, k, L);
   const t = `${st("code")} ${cfg.pin} · ${paired ? st("paired") : st("notPaired")} · Home: ${lastFromHome}`;
-  if (t === infoText) return;
+  if (t === infoText && !force) return;
   infoText = t;
   api.updateEntityAttributes(ID.info, { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: t });
 }
@@ -543,7 +556,8 @@ async function installUpdate() {
 // Laufende Update-Version nach 2 min als bewährt markieren (sonst Rückfall durch den Loader)
 if (process.env.BLUETV_UPDATE_VERSION) setTimeout(() => updater.markGood(DIR, process.env.BLUETV_UPDATE_VERSION), 120000).unref();
 
-api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(); });
+api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
+api.on(uc.Events.SubscribeEntities, (ids) => { if (!ids || ids.includes(ID.info)) pushInfo(true); });
 api.on(uc.Events.EnterStandby, () => log("Remote → Ruhemodus"));
 api.on(uc.Events.ExitStandby, () => log("Remote → wach"));
 api.init(info, setupHandler);
@@ -564,14 +578,14 @@ let targetCache = { at: 0, list: [] };
 async function getTargets(force) {
   if (!cfg.apiKey) return [];
   if (!force && Date.now() - targetCache.at < 300000) return targetCache.list;
-  try { targetCache = { at: Date.now(), list: await remote.targets(cfg.apiKey) }; } catch (e) { log("Makro-Liste:", e.message); }
+  try { targetCache = { at: Date.now(), list: await remote.targets(cfg.apiKey, L) }; } catch (e) { log("Makro-Liste:", e.message); }
   return targetCache.list;
 }
 let fnCache = { at: 0, functions: [], players: [], bluetv: false };
 async function getFunctions(force) {
   if (!cfg.apiKey) return fnCache;
   if (!force && Date.now() - fnCache.at < 300000) return fnCache;
-  try { fnCache = { at: Date.now(), ...(await remote.remoteFunctions(cfg.apiKey)) }; } catch (e) { log("Funktionen der Remote:", e.message); }
+  try { fnCache = { at: Date.now(), ...(await remote.remoteFunctions(cfg.apiKey, L)) }; } catch (e) { log("Funktionen der Remote:", e.message); }
   return fnCache;
 }
 let lastUpd = { text: `${info.version}`, newer: false };
@@ -623,7 +637,7 @@ require("http").createServer(async (req, res) => {
       bluetvOn: BT, bluetvFound: fns.bluetv,
       bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad, forced: bt.forced, film: bt.film, kind: bt.kind, events: lastEvents, players: fns.players },
       expose: cfg.expose.map((f) => f.id),
-      functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name) })),
+      functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name, L) || fnKind(f) })),
       setupURI: bridge.setupURI(),
       settings: { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, remoteLang: cfg.remoteLang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
       update: refresh ? (lastUpd = await updateInfo()) : lastUpd,
