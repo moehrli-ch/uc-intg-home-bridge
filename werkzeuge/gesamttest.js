@@ -34,6 +34,7 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
   let t0 = await startOf(); await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
+  check(st.lang === (process.env.MOCK_LANG || "de_DE").slice(0, 2), `Sprache automatisch wie die Remote: ${st.lang}`);
   check(st.functions.length >= 6, `Funktionen der Remote gelesen: ${st.functions.map((f) => f.name).join(", ")}`);
   t0 = await startOf(); await req("POST", P + "/api/expose", { ids: st.functions.map((f) => f.id) }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");

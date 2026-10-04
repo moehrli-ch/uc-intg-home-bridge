@@ -20,6 +20,8 @@ function latestFile(id) {
 }
 
 http.createServer((req, res) => {
+  // 0.9.2: Web-Konfigurator der Remote darf Pakete holen (Erstinstallation per Browser, ohne Datei-Auswahl)
+  if (/^http:\/\/192\.168\.\d+\.\d+$/.test(req.headers.origin || "")) res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
   let name = decodeURIComponent((req.url || "").split("?")[0].replace(/^\/+/, ""));
   const m = /^([a-z_]+)\/(.*)$/.exec(name); const id = m ? m[1] : null; if (m) name = m[2];
   if (name === "latest.json") {

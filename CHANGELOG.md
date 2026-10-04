@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.3 – 2026-10-04
+- **Language follows the remote** automatically (configurator, setup and accessory names); can still be chosen under
+  *Settings → Language*. Before pairing, the configurator uses the browser language.
+- The access key the plugin creates on the remote is now called "Home Bridge for Remote 3" (the old one is removed when
+  you connect again)
+- *Deutsch:* Sprache automatisch wie die Remote; Zugangsschlüssel heisst jetzt „Home Bridge for Remote 3“
+
 ## 0.9.2 – 2026-10-03
 - New name **Home Bridge for Remote 3** (for Apple Home – unofficial, not certified). Apple does not allow its name as part
   of another product name. New integration ID `remote_home_bridge` (was `applehome_bridge`) and repository

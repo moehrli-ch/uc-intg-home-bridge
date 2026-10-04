@@ -32,6 +32,7 @@ const srv = http.createServer((req, res) => {
     if (u.pathname === "/api/pub/login") { res.setHeader("Set-Cookie", "id=abc; Path=/"); return res.end("{}"); }
     if (u.pathname === "/api/pub/logout") return res.end("{}");
     if (u.pathname === "/api/auth/api_keys") { res.statusCode = req.method === "POST" ? 201 : 200; return res.end(req.method === "POST" ? '{"api_key":"testkey"}' : "[]"); }
+    if (u.pathname === "/api/cfg/localization") return res.end(JSON.stringify({ language_code: process.env.MOCK_LANG || "de_DE", country_code: "CH" }));
     if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "bluetv_swisscom.main", name: { de: "Swisscom Blue TV" } }, { integration_id: "bluetv_swisscom_beta.main", name: { de: "Swisscom Blue TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));
     if (u.pathname === "/api/entities") return res.end(JSON.stringify(+u.searchParams.get("page") > 1 ? [] : list(() => true)));
     if (u.pathname === "/api/activities") return res.end(JSON.stringify(list(([, e]) => e.entity_type === "activity")));

@@ -28,7 +28,7 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
   **pause → hallway light on**, **ad → lights brighter**.
 - Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
   updates, log; optional access code.
-- 12 languages (de, en, fr, it, es, nl, da, sv, no, pl, pt, hu).
+- 12 languages (de, en, fr, it, es, nl, da, sv, no, pl, pt, hu) – follows the language of the remote automatically.
 - Self-update from GitHub releases (incl. beta pre-releases) – the pairing is kept. Diagnostics file for bug reports.
 
 ## Requirements

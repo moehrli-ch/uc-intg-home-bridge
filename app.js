@@ -67,7 +67,7 @@ cfg = {
   homeSwitches: [{ n: 1, name: "Home 1" }],
   apiKey: "", actions: {}, links: {}, momentary: {}, webCode: "", webSecret: crypto.randomBytes(16).toString("hex"),
   updateUrl: "https://github.com/moehrli-ch/uc-intg-home-bridge", // 0.9.0: Updates über GitHub-Releases
-  lang: "en", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
+  lang: "auto", remoteLang: "", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
   // Blue TV an? null = noch unbekannt (wird beim API-Schlüssel erkannt); bestehende Installationen (vor 0.3.0) hatten es
   bluetvOn: Object.keys(cfg).length ? true : null,
   ...cfg,
@@ -75,10 +75,11 @@ cfg = {
 if (cfg.bluetvExpose) { cfg.expose = cfg.bluetvExpose; delete cfg.bluetvExpose; } // Name während der Entwicklung von 0.3.0
 // 0.2.4: Home-Schalter als {n, name} (feste Nummer); bis 0.2.3 nur Namen, Nummer = Position
 cfg.homeSwitches = cfg.homeSwitches.map((x, i) => (typeof x === "string" ? { n: i + 1, name: x } : x));
-if (!i18n.LANGS.includes(cfg.lang)) cfg.lang = "en";
+if (cfg.lang !== "auto" && !i18n.LANGS.includes(cfg.lang)) cfg.lang = "auto";
 const saveCfg = () => { try { fs.writeFileSync(CFGFILE, JSON.stringify(cfg, null, 2)); } catch (e) { log("Speichern fehlgeschlagen:", e.message); } };
 saveCfg();
-const L = cfg.lang;
+// 0.9.3: Sprache automatisch wie die Remote (/api/cfg/localization), sonst Englisch – ausser selbst gewählt
+const L = cfg.lang !== "auto" ? cfg.lang : i18n.LANGS.includes(cfg.remoteLang) ? cfg.remoteLang : "en";
 const N = (key) => i18n.t(i18n.NAMES, key, L); // Name in Apple Home (Sprache beim Start)
 
 // ---------- HomeKit-Bridge ----------
@@ -361,7 +362,20 @@ live.on("change", (id, attrs) => {
   for (const x of Object.values(btFn)) if (x.f.entity === id && STATEFUL.has(x.f.kind) && "state" in attrs) x.sv.updateCharacteristic(C.On, attrs.state === "ON");
   for (const [n, aid] of Object.entries(cfg.links)) if (aid === id && homeSw[n] && attrs.state) onActivity(n, id, attrs.state === "ON");
 });
+// 0.9.3: Sprache der Remote lesen; ändert sie sich und ist „automatisch“ eingestellt → Neustart (Namen in Apple Home)
+async function syncRemoteLang() {
+  if (!cfg.apiKey) return false;
+  try {
+    const code = String((await remote.localization(cfg.apiKey))?.language_code || "").slice(0, 2).toLowerCase();
+    if (!i18n.LANGS.includes(code) || code === cfg.remoteLang) return false;
+    cfg.remoteLang = code; saveCfg();
+    log(`Sprache der Remote: ${code}`);
+    if (cfg.lang === "auto" && code !== L) { log("Sprache automatisch → Neustart"); setTimeout(restart, 1500); return true; }
+  } catch (e) { log("Sprache der Remote nicht lesbar:", e.message); }
+  return false;
+}
 function startLive() {
+  syncRemoteLang();
   if (!cfg.apiKey) return;
   live.watchIds([...(BT ? [cfg.bluetvEntity] : []), ...cfg.expose.filter((f) => STATEFUL.has(f.kind)).map((f) => f.entity), ...Object.values(cfg.links)]).catch(() => {});
   live.start();
@@ -569,9 +583,12 @@ const readBody = (req) => new Promise((resolve) => {
   req.on("end", () => { try { resolve(JSON.parse(b || "{}")); } catch { resolve({}); } });
 });
 // Seite mit den Texten der eingestellten Sprache ausliefern (Platzhalter /*TEXTS*/ im HTML)
-function page(file) {
+function page(file, req) {
+  // Webseite: selbst gewählte Sprache, sonst die der Remote, sonst die des Browsers
+  const al = String(req?.headers?.["accept-language"] || "").slice(0, 2).toLowerCase();
+  const WL = cfg.lang !== "auto" ? cfg.lang : i18n.LANGS.includes(cfg.remoteLang) ? cfg.remoteLang : i18n.LANGS.includes(al) ? al : "en";
   const html = fs.readFileSync(path.join(__dirname, "web", file), "utf8");
-  return html.replace("/*TEXTS*/", `window.T = ${JSON.stringify(i18n.webTexts(L))}; window.LANG = ${JSON.stringify(L)};`).replace('<html lang="de">', `<html lang="${L}">`);
+  return html.replace("/*TEXTS*/", `window.T = ${JSON.stringify(i18n.webTexts(WL))}; window.LANG = ${JSON.stringify(WL)};`).replace('<html lang="de">', `<html lang="${WL}">`);
 }
 require("http").createServer(async (req, res) => {
   const u = new URL(req.url || "/", "http://x");
@@ -588,9 +605,9 @@ require("http").createServer(async (req, res) => {
   if (u.pathname === "/info" && cfg.webCode && !authed(req)) return json({ version: info.version, paired });
   if (u.pathname !== "/qr.js" && !authed(req)) {
     if (u.pathname.startsWith("/api/")) { res.writeHead(401, { "Content-Type": "application/json" }); return res.end('{"login":true}'); }
-    return html(page("login.html"));
+    return html(page("login.html", req));
   }
-  if (u.pathname === "/" || u.pathname === "/test") return html(page("test.html"));
+  if (u.pathname === "/" || u.pathname === "/test") return html(page("test.html", req));
   if (u.pathname === "/qr.js") { // QR-Code-Erzeuger für die Kopplung (qrcode-generator, MIT)
     res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8" });
     return res.end(fs.readFileSync(require.resolve("qrcode-generator")));
@@ -599,7 +616,7 @@ require("http").createServer(async (req, res) => {
     const refresh = u.searchParams.has("refresh");
     const fns = await getFunctions(refresh);
     return json({
-      version: info.version, paired, pin: cfg.pin, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode, lang: L, langs: i18n.LANG_NAMES,
+      version: info.version, paired, pin: cfg.pin, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode, lang: L, langs: { auto: i18n.t(i18n.WEB, "langAuto", L), ...i18n.LANG_NAMES },
       playing: !state.paused, ad: state.ad,
       switches: Object.entries(homeSw).map(([n, h]) => ({ n: +n, name: h.name, on: !!state.home[n], action: cfg.actions[n] || { on: "", off: "" }, link: cfg.links[n] || "", momentary: !!cfg.momentary[n] })),
       keys: BT ? BOX_KEYS : {}, targets: await getTargets(refresh), log: logTail(40), live: live.connected,
@@ -608,7 +625,7 @@ require("http").createServer(async (req, res) => {
       expose: cfg.expose.map((f) => f.id),
       functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name?.[L] ? { [L]: f.name[L] } : f.name) })),
       setupURI: bridge.setupURI(),
-      settings: { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: L, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
+      settings: { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, remoteLang: cfg.remoteLang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
       update: refresh ? (lastUpd = await updateInfo()) : lastUpd,
     });
   }
@@ -654,7 +671,7 @@ require("http").createServer(async (req, res) => {
       if (/^\d{1,3}(\.\d{1,3}){3}$/.test(b.box || "") && b.box !== cfg.box) { cfg.box = b.box; try { adb?.close(); } catch { /* egal */ } adb = null; }
       if (typeof b.updateUrl === "string") cfg.updateUrl = b.updateUrl.trim();
       if (["ciao", "bonjour-hap", "avahi"].includes(b.advertiser) && b.advertiser !== cfg.advertiser) { cfg.advertiser = b.advertiser; restartNeeded = true; }
-      if (i18n.LANGS.includes(b.lang) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
+      if ((b.lang === "auto" || i18n.LANGS.includes(b.lang)) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
       if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
       if (b.adDelay !== undefined && Number.isFinite(+b.adDelay)) cfg.adDelay = Math.min(30, Math.max(0, +b.adDelay));
       if (typeof b.bluetvOn === "boolean" && b.bluetvOn !== BT) { cfg.bluetvOn = b.bluetvOn; restartNeeded = true; }

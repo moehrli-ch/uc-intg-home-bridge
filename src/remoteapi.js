@@ -31,7 +31,8 @@ function request(method, path, { body, auth, cookie, ms = 6000, raw = false } = 
   });
 }
 
-const KEY_NAME = "Apple Home Test";
+const KEY_NAME = "Home Bridge for Remote 3";
+const OLD_KEY_NAMES = ["Apple Home Test"]; // 0.9.3: Name vor der Umbenennung – beim Verbinden mit entfernen
 
 /**
  * Einmalig: mit der PIN einen API-Schlüssel erzeugen → gibt den Schlüssel zurück (PIN wird verworfen).
@@ -47,7 +48,7 @@ async function createKey(pin) {
   try {
     const old = await request("GET", "/api/auth/api_keys", { cookie }).catch(() => []);
     for (const k of Array.isArray(old) ? old : []) {
-      if (k.name === KEY_NAME) await request("DELETE", `/api/auth/api_keys/${encodeURIComponent(k.key_id)}`, { cookie }).catch(() => {});
+      if (k.name === KEY_NAME || OLD_KEY_NAMES.includes(k.name)) await request("DELETE", `/api/auth/api_keys/${encodeURIComponent(k.key_id)}`, { cookie }).catch(() => {});
     }
     const r = await request("POST", "/api/auth/api_keys", { cookie, body: { name: KEY_NAME, scopes: ["configuration"] } });
     if (!r?.api_key) throw new Error("Remote hat keinen Schlüssel geliefert");
@@ -127,9 +128,14 @@ async function remoteFunctions(key) {
   return { functions: out, players, bluetv };
 }
 
+/** 0.9.3: Spracheinstellung der Remote ({ language_code: "de_DE", … }) */
+function localization(key) {
+  return request("GET", "/api/cfg/localization", { auth: "Bearer " + key, ms: 3000 });
+}
+
 /** Befehl an eine Entity der Remote, z. B. macro.run, activity.on, activity.off */
 function command(key, entityId, cmdId, params) {
   return request("PUT", `/api/entities/${encodeURIComponent(entityId)}/command`, { auth: "Bearer " + key, body: { cmd_id: cmdId, ...(params ? { params } : {}) } });
 }
 
-module.exports = { createKey, targets, activityStates, entity, remoteFunctions, command, nameOf };
+module.exports = { createKey, targets, activityStates, entity, remoteFunctions, localization, command, nameOf };
