@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Developer guide **docs/DEVELOPMENT.md** (architecture, HomeKit mapping, build, tests, CI)
+- Tests in the repository (`npm test`: name tests + full test with a fake remote and a HomeKit client, no real devices)
+- GitHub Actions: tests on every push; on a tag `v*` the package is built, checked and attached to the release
+- *Deutsch:* Entwickler-Unterlagen, Tests im Repo (`npm test`) und automatischer Bau auf GitHub
+
 ## 0.9.5 – 2026-10-04
 - The info sensor on the remote shows code and pairing state right after setup (was empty until something changed)
 - New guide **docs/KI-HILFE.md**: prompt to copy for Claude or another AI assistant (setup step by step, automations)

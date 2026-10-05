@@ -1,0 +1,25 @@
+"use strict";
+// Namenstests: Sprache der Remote (auch de_DE), leere Namen, Bereinigung für Apple Home (hkName in app.js).
+const fs = require("fs");
+const path = require("path");
+const { nameOf } = require("../src/remoteapi.js");
+const src = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const hkName = eval("(" + src.match(/function hkName\(s\) \{[\s\S]*?\n\}/)[0] + ")");
+let fails = 0;
+const eq = (a, b, what) => { const ok = a === b; if (!ok) fails++; console.log(ok ? "  ✅" : "  ❌", what, ok ? "" : `→ ${JSON.stringify(a)}, erwartet ${JSON.stringify(b)}`); };
+console.log("Namenstests");
+eq(nameOf({ de_DE: "Fernsehen", en: "Watch TV" }, "de"), "Fernsehen", "de_DE wird für Deutsch gefunden");
+eq(nameOf({ en_US: "Cinema", de_CH: "Kino" }, "de"), "Kino", "de_CH wird für Deutsch gefunden");
+eq(nameOf({ en: "Movie", de: "Film" }, "fr"), "Movie", "fehlt die Sprache → Englisch");
+eq(nameOf({ fr_FR: "Télé" }, "de"), "Télé", "sonst irgendein Name");
+eq(nameOf({}, "de"), "", "ohne Namen → leer (dann „Aktivität“ usw.)");
+eq(nameOf("  Kino "), "Kino", "Text wird getrimmt");
+eq(hkName("TV-Guide (Blue TV)"), "TV-Guide Blue TV", "Klammern weg");
+eq(hkName("🎬 Kino!"), "Kino", "Emoji und Satzzeichen am Rand weg");
+eq(hkName("x".repeat(66)).length, 58, "höchstens 58 Zeichen (+ Zusatz ≤ 64)");
+eq(hkName("Pflicht-Werbung"), "Pflicht-Werbung", "Bindestrich in der Mitte bleibt");
+eq(hkName("Rock 'n' Roll"), "Rock 'n' Roll", "Apostroph bleibt");
+eq(hkName("a".repeat(57) + ", Ende"), "a".repeat(57), "erst kürzen, dann Ende putzen (Komma)");
+eq(hkName("a".repeat(56) + " - Ende"), "a".repeat(56), "erst kürzen, dann Ende putzen (Bindestrich)");
+console.log(fails ? `❌ ${fails} Fehler` : "✅ Namenstests bestanden");
+process.exit(fails ? 1 : 0);

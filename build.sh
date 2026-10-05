@@ -28,6 +28,7 @@ if [ $PUBLIC = 1 ]; then
     fs.writeFileSync("dist/pkg/driver.json", JSON.stringify(d, null, 2) + "\n");
     const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.name = "uc-intg-home-bridge"; p.version = v;
     p.description = "Home Bridge for Remote 3 – HomeKit bridge for Apple Home (unofficial, not certified)"; p.license = "MIT";
+    delete p.devDependencies; p.scripts = { start: "node driver.js" }; // Testwerkzeuge gehören nicht ins Paket
     fs.writeFileSync("dist/pkg/bin/package.json", JSON.stringify(p, null, 2) + "\n");' "$V"
   cp dist/pkg/driver.json dist/pkg/bin/
   for f in LICENSE THIRD_PARTY_NOTICES.md; do [ -f "$f" ] && cp "$f" dist/pkg/bin/; done
@@ -36,8 +37,9 @@ else
   cp -R assets dist/pkg/bin/ # persönlicher Box-Schlüssel – nur im privaten Test-Paket
 fi
 # Nur Laufzeit-Teile, ohne Symlinks, Typen, Karten, Doku
-rsync -a --no-links --exclude ".bin" --exclude "*.md" --exclude "*.ts" --exclude "*.map" --exclude "test" --exclude "*.d.ts" node_modules dist/pkg/bin/
+rsync -a --no-links --exclude ".bin" --exclude ".package-lock.json" --exclude "*.md" --exclude "*.ts" --exclude "*.map" --exclude "test" --exclude "*.d.ts" node_modules dist/pkg/bin/
 find dist/pkg -name ".DS_Store" -delete
+find dist/pkg -type d -empty -delete # leere Ordner, die npm ci --omit=dev stehen lässt
 if [ $PUBLIC = 1 ] && [ -e dist/pkg/bin/assets/adbkey.pem ]; then echo "FEHLER: Box-Schlüssel im öffentlichen Paket!"; exit 1; fi
 ( cd dist/pkg && COPYFILE_DISABLE=1 tar --no-xattrs -czf "../$FILE" driver.json bin )
 du -sh dist/pkg/bin/node_modules

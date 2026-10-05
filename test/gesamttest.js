@@ -1,9 +1,10 @@
 "use strict";
-// Mac-Testwerkzeug (nicht im Paket): Gesamttest gegen ein lokal gestartetes Plugin + werkzeuge/schein-remote.js.
+// Gesamttest (nicht im Paket): gegen ein lokal gestartetes Plugin + test/schein-remote.js. Normal über `npm test` (test/run.js).
 // Braucht hap-controller (npm install hap-controller, Pfad über NODE_PATH). Ablauf wie bei einem neuen Nutzer:
 // API-Schlüssel → Blue TV erkannt → Funktionen wählen → koppeln wie ein iPhone → Ereignisse und Befehle prüfen.
-// Start: NODE_PATH=<ordner mit hap-controller>/node_modules node werkzeuge/gesamttest.js <konfig-ordner des Plugins>
-const { HttpClient } = require("hap-controller");
+// Von Hand: NODE_PATH=<ordner mit hap-controller>/node_modules node test/gesamttest.js <konfig-ordner des Plugins>
+// nur der IP-Teil von hap-controller – der Bluetooth-Teil bräuchte native Bausteine (noble), die CI nicht baut
+const HttpClient = require("hap-controller/lib/transport/ip/http-client").default;
 const http = require("http");
 const fs = require("fs");
 const path = require("path");

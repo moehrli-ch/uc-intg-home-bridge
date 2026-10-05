@@ -1,7 +1,7 @@
 "use strict";
 // Mac-Testwerkzeug (nicht im Paket): Schein-Remote mit REST + WebSocket (entity_change) auf Port 8799.
 // Spielt Blue TV (Player, Auto-Skip, „Werbung jetzt überspringen“, Beta-Guide), eine Aktivität, ein Makro, eine Hue-Lampe.
-// Start: node werkzeuge/schein-remote.js  · Plugin dazu mit UC_CORE_URL=http://127.0.0.1:8799 starten.
+// Start: node test/schein-remote.js  · Plugin dazu mit UC_CORE_URL=http://127.0.0.1:8799 starten (macht test/run.js automatisch).
 // Zustand ändern: http://127.0.0.1:8799/mock/push?id=<entity>&a=<JSON der Attribute>
 const http = require("http");
 const path = require("path");

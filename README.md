@@ -103,6 +103,12 @@ Please tick and add your results to an issue:
 [Open an issue](../../issues/new/choose) and attach the **diagnostics file**: configurator → Settings →
 *Diagnostics for bug report*. It contains no pairing data, no codes, no PIN, no API key and no IP addresses.
 
+## Development
+
+Architecture, HomeKit mapping, build, tests and CI: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Run the tests with
+`npm ci --ignore-scripts && npm test` (fake remote, no real devices needed).
+
+
 ## License
 
 MIT – see [LICENSE](LICENSE). Third-party libraries: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -133,6 +139,9 @@ Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/
 Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt.
 
 Gefällt dir das Plugin? Über einen Kaffee freue ich mich: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
+
+**Für Entwickler:** Aufbau, Bauen, Tests und automatischer Bau in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Englisch).
+
 
 **Fehler melden:** [Issue eröffnen](../../issues/new/choose) und die Diagnose-Datei anhängen (Konfigurator →
 Einstellungen → *Diagnose für Fehlermeldung*; enthält keine Kopplungsdaten, Codes, PIN, Schlüssel oder IP-Adressen).

@@ -1,0 +1,48 @@
+# Bei einem Tag v<Version>: testen, öffentliches Paket bauen und mit .sha256 an das (Pre-)Release hängen.
+# Nur das automatische GITHUB_TOKEN, keine weiteren Geheimnisse.
+name: Build release package
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Test
+        run: |
+          npm ci --ignore-scripts
+          npm test
+
+      - name: Build package (runtime dependencies only)
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          rm -rf node_modules
+          npm ci --omit=dev --ignore-scripts
+          ./build.sh --public "$VERSION"
+          FILE="dist/remote_home_bridge-v$VERSION-aarch64.tar.gz"
+          # Prüfung: kein privater Schlüssel, keine Konfiguration oder Kopplungsdaten im Paket
+          if tar -tzf "$FILE" | grep -Ei '(adbkey|\.pem$|applehome-test\.json|/hap/)'; then echo "Private Datei im Paket!"; exit 1; fi
+          tar -xzf "$FILE" -O driver.json | grep -q "\"version\": \"$VERSION\"" || { echo "Version in driver.json passt nicht zum Tag"; exit 1; }
+          (cd dist && sha256sum -c "remote_home_bridge-v$VERSION-aarch64.tar.gz.sha256")
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --prerelease --title "Home Bridge for Remote 3 $VERSION (beta)" \
+              --notes "See [CHANGELOG.md](CHANGELOG.md). Install guides: [docs/](docs/)."
+          gh release upload "$GITHUB_REF_NAME" dist/remote_home_bridge-v$VERSION-aarch64.tar.gz* --clobber
