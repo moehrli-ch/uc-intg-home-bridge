@@ -1,6 +1,6 @@
 {
   "name": "uc-intg-home-bridge",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "description": "Home Bridge for Remote 3 – HomeKit bridge for Apple Home (unofficial, not certified)",
   "main": "driver.js",
   "type": "commonjs",

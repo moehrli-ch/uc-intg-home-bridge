@@ -293,7 +293,9 @@ function setHome(n, on, from) {
 }
 
 // ---------- 0.3.0: Live-Verbindung zur Remote (Blue TV, Blue-TV-Schalter, Aktivitäten) ----------
-const live = new Live({ getKey: () => cfg.apiKey, log });
+// 0.9.8: nur die nötigen Kanäle; Player-Meldungen nur, wenn Blue TV (TV-Box Plus) verwendet wird (Werbung/Pause)
+const live = new Live({ getKey: () => cfg.apiKey, log,
+  channels: () => ["entity_activity", "entity_switch", ...(cfg.bluetvOn === true ? ["entity_media_player"] : [])] });
 live.on("message", () => strom?.zaehle("live_meldungen")); // 0.9.7: Messung – wie viele Meldungen die Remote schickt
 const linkHold = {};
 const lastActState = {};

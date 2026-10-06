@@ -1,6 +1,6 @@
 {
   "driver_id": "remote_home_bridge",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "min_core_api": "0.20.0",
   "name": {
     "de": "Home Bridge for Remote 3",

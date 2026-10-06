@@ -19,10 +19,13 @@ const E = {
 };
 const clients = new Set();
 let power = "NORMAL";
+// 0.9.8: Kanäle wie die echte Remote – „all“ oder entity_<typ>; power_mode_change über battery_status
+const wants = (c, ch) => c.channels && (c.channels.has("all") || c.channels.has(ch));
+const subs = [];
 function push(id, attrs) {
   Object.assign(E[id].attributes, attrs);
-  const m = JSON.stringify({ kind: "event", msg: "entity_change", msg_data: { entity_id: id, new_state: { attributes: attrs } } });
-  for (const c of clients) c.send(m);
+  const m = JSON.stringify({ kind: "event", msg: "entity_change", msg_data: { entity_id: id, entity_type: E[id].entity_type, new_state: { attributes: attrs } } });
+  for (const c of clients) if (wants(c, "entity_" + E[id].entity_type)) c.send(m);
 }
 const srv = http.createServer((req, res) => {
   let b = "";
@@ -58,9 +61,10 @@ const srv = http.createServer((req, res) => {
     if (u.pathname === "/mock/power") {
       power = u.searchParams.get("mode");
       const m = JSON.stringify({ kind: "event", msg: "power_mode_change", msg_data: { mode: power } });
-      for (const c of clients) c.send(m);
+      for (const c of clients) if (wants(c, "battery_status")) c.send(m);
       return res.end("{}");
     }
+    if (u.pathname === "/mock/subs") return res.end(JSON.stringify(subs));
     if (u.pathname === "/mock/push") { push(u.searchParams.get("id"), JSON.parse(u.searchParams.get("a"))); return res.end("{}"); }
     res.statusCode = 404; res.end("{}");
   });
@@ -68,6 +72,9 @@ const srv = http.createServer((req, res) => {
 new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) => {
   console.log("WS verbunden, Anmeldung:", req.headers.authorization ? "Bearer …" : "keine");
   clients.add(ws); ws.on("close", () => clients.delete(ws));
+  ws.on("message", (d) => {
+    try { const j = JSON.parse(d); if (j.msg === "subscribe_events") { ws.channels = new Set(j.msg_data?.channels || []); subs.push([...ws.channels]); } } catch { /* egal */ }
+  });
 });
 srv.listen(8799, () => console.log("Schein-Remote auf Port 8799"));
 // Blue-TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)

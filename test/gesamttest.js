@@ -113,6 +113,9 @@ const setupWith = (pin) => new Promise((ok, no) => {
   await req("GET", "http://127.0.0.1:8799/mock/power?mode=NORMAL"); await sleep(800);
   en = await req("GET", P + "/energie.json");
   check(en.zustand === "wach" && en.plugin === "Home Bridge" && en.baustein === "1.1" && en.seit_start?.dunkel?.minuten >= 0, `/energie.json: ${en.plugin} ${en.version}, Baustein ${en.baustein}, Zustand ${en.zustand}`);
+  const subs = await req("GET", "http://127.0.0.1:8799/mock/subs");
+  check(subs.length && subs.every((s) => !s.includes("all")) && subs.some((s) => s.includes("entity_media_player")),
+    `Live-Kanäle sparsam (kein „all“): ${subs.map((s) => s.join("+")).join(" · ")}`);
   const diag = await req("GET", P + "/api/diagnose");
   check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && diag.energie?.baustein === "1.1", "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
   console.log(fails ? `\n❌ ${fails} Fehler` : "\n✅ alles bestanden (Befehle an die Schein-Remote: siehe deren Ausgabe)");

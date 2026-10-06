@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.8 – 2026-10-06
+- Live connection to the remote subscribes only to what it needs (activities, switches and – only with blue TV – the player)
+  instead of everything: about 60 instead of 350 messages and 17 KB instead of 6.8 MB per minute. Messages of other
+  entities are dropped before they are read in full
+- *Deutsch:* Live-Verbindung nur noch mit den nötigen Kanälen statt „alles“ – deutlich weniger Rechenzeit (Akku)
+
 ## 0.9.7 – 2026-10-06
 - **Power saving** (shared module 1.1, setting on the remote and in the configurator, on by default): while the remote display is
   dark, background checks run less often. Apple Home stays reachable – nothing is disconnected, also not in deep sleep

@@ -27,7 +27,7 @@ pairs once and then sees every accessory behind it. No Homebridge, no extra comp
 | `src/supervisor.js` | Runs the program as a child process; exit code 75 = restart (after update or settings change). |
 | `src/updater.js` | Self-update: GitHub releases (incl. pre-releases, highest version wins) or a folder with `latest.json`; verifies SHA-256, unpacks to `updates/<version>/`. |
 | `src/remoteapi.js` | Remote core API: creates an API key from the web configurator PIN (PIN is not stored), lists entities, activities, macros, sends commands, reads the remote language. |
-| `src/live.js` | WebSocket to the remote core (`entity_change` events) – live state instead of polling. |
+| `src/live.js` | WebSocket to the remote core (`entity_change` events) – live state instead of polling. Subscribes only to `entity_activity`, `entity_switch` and, with blue TV, `entity_media_player` (never `all`); other entities are dropped before parsing. |
 | `src/i18n.js` | All texts in 12 languages (configurator, setup, accessory names). |
 | `src/stromsparen.js` | Shared power-saving module (version 1.1, kept identical across the author's integrations): detects "display dark" and deep sleep, self-measurement at `/energie.json`. |
 | `src/adb.js` | Optional key presses to the TV box (address from the settings or from the TV-Box Plus integration; only used by box-key actions and the blue TV play switch). |

@@ -1,7 +1,10 @@
 "use strict";
 /**
  * 0.3.0: Live-Verbindung zur Remote (WebSocket ws://127.0.0.1/ws, wie die Remote-App, auf der Remote erprobt):
- * subscribe_events „all“ → entity_change. Hält den letzten Zustand (attributes) beobachteter Entities.
+ * subscribe_events → entity_change. Hält den letzten Zustand (attributes) beobachteter Entities.
+ * 0.9.8 (Akku): nicht mehr Kanal „all“ (≈ 350 Meldungen / 6,8 MB pro Minute, v. a. Bilder fremder Anzeigen), sondern nur
+ * entity_activity + entity_switch (≈ 60 Meldungen / 17 KB) und entity_media_player nur, wenn ein Player beobachtet wird
+ * (TV-Box Plus). Fremde Meldungen werden am Anfang erkannt und verworfen, bevor das ganze JSON gelesen wird.
  * Ersetzt das Abfragen alle 3 s (Akku). Die Remote trennt nach 60 s ohne Lebenszeichen → alle 20 s ein Ping.
  * Ereignis: on("change", (entityId, attrs, changedAttrs)).
  */
@@ -10,8 +13,9 @@ const WebSocket = require("ws");
 const remote = require("./remoteapi");
 
 class Live extends EventEmitter {
-  constructor({ getKey, log }) {
+  constructor({ getKey, log, channels }) {
     super();
+    this.channels = channels || (() => ["entity_activity", "entity_switch"]);
     this.getKey = getKey;
     this.log = log;
     this.ws = null;
@@ -44,7 +48,7 @@ class Live extends EventEmitter {
     ws.on("open", () => {
       this.connected = true; this.retry = 5000;
       this.log("Live-Verbindung zur Remote steht");
-      ws.send(JSON.stringify({ kind: "req", id: 1, msg: "subscribe_events", msg_data: { channels: ["all"] } }));
+      ws.send(JSON.stringify({ kind: "req", id: 1, msg: "subscribe_events", msg_data: { channels: this.channels() } }));
       ping = setInterval(() => { try { ws.ping(); } catch { /* egal */ } }, 20000);
       // nach (Wieder-)Verbinden Zustände auffrischen – während der Trennung kann sich etwas geändert haben
       this.watchIds([...this.watch]).catch(() => {});
@@ -52,6 +56,9 @@ class Live extends EventEmitter {
     });
     ws.on("message", (d) => {
       this.emit("message"); // 0.9.7: für die Selbstmessung (Stromsparen)
+      // 0.9.8: entity_id steht vorne – fremde Entities (z. B. Bilder anderer Anzeigen) verwerfen, ohne alles zu lesen
+      const head = /"entity_id"\s*:\s*"([^"]+)"/.exec(Buffer.isBuffer(d) ? d.subarray(0, 400).toString() : String(d).slice(0, 400));
+      if (head && !this.watch.has(head[1])) return;
       let m; try { m = JSON.parse(d); } catch { return; }
       if (m.kind !== "event" || m.msg !== "entity_change") return;
       const id = m.msg_data?.entity_id;
