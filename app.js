@@ -29,6 +29,7 @@ const updater = require("./src/updater");
 const remote = require("./src/remoteapi");
 const i18n = require("./src/i18n");
 const { Live } = require("./src/live");
+const { stromsparen } = require("./src/stromsparen"); // 0.9.7: gemeinsamer Stromspar-Baustein 1.1 (unverändert übernommen)
 const { RESTART_CODE } = require("./src/supervisor");
 
 const info = JSON.parse(fs.readFileSync(path.join(__dirname, "driver.json"), "utf8"));
@@ -68,6 +69,7 @@ cfg = {
   apiKey: "", actions: {}, links: {}, momentary: {}, webCode: "", webSecret: crypto.randomBytes(16).toString("hex"),
   updateUrl: "https://github.com/moehrli-ch/uc-intg-home-bridge", // 0.9.0: Updates über GitHub-Releases
   lang: "auto", remoteLang: "", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
+  stromsparen: "normal", // 0.9.7: "normal" | "aus" – "stark" (bei dunkel trennen) gibt es hier nicht: Apple Home muss erreichbar bleiben
   // Blue TV an? null = noch unbekannt (wird beim API-Schlüssel erkannt); bestehende Installationen (vor 0.3.0) hatten es
   bluetvOn: Object.keys(cfg).length ? true : null,
   ...cfg,
@@ -117,7 +119,10 @@ function uniqueName(wanted, suffix) {
   return name;
 }
 const state = { home: {}, paused: false, ad: false, lastHome: null, homeGets: 0, homeSets: 0 };
-const homeTouch = (what) => { state.lastHome = new Date().toISOString(); log("Apple Home:", what); };
+const homeTouch = (what) => { state.lastHome = new Date().toISOString(); log("Apple Home:", what); strom?.zaehle("homekit_befehle"); };
+// 0.9.7: Stromsparen – wird unten nach der Integrations-API angelegt; Takte fragen awake()
+let strom = null;
+const awake = () => !strom || strom.aktiv;
 const hhmmss = () => new Date().toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich" });
 
 // feste Blue-TV-Geräte zuerst (ihre Namen haben Vorrang vor Home-Schaltern) – nur wenn Blue TV verwendet wird
@@ -209,6 +214,7 @@ for (const f of cfg.expose) {
 }
 if (state.skipped) log(`Apple Home erlaubt höchstens ${MAX_ACC} Geräte pro Bridge – ${state.skipped} Funktion(en) ausgelassen. Im Konfigurator weniger auswählen.`);
 async function remoteCmd(entity, cmd, why) {
+  strom?.zaehle("remote_befehle");
   if (!cfg.apiKey) { log(`${why}: kein API-Schlüssel – Konfigurator → Einstellungen → Remote-PIN`); return false; }
   const t = Date.now();
   try { await remote.command(cfg.apiKey, entity, cmd); log(`Remote: ${cmd} ${entity} (${why}, ${Date.now() - t} ms)`); return true; }
@@ -288,6 +294,7 @@ function setHome(n, on, from) {
 
 // ---------- 0.3.0: Live-Verbindung zur Remote (Blue TV, Blue-TV-Schalter, Aktivitäten) ----------
 const live = new Live({ getKey: () => cfg.apiKey, log });
+live.on("message", () => strom?.zaehle("live_meldungen")); // 0.9.7: Messung – wie viele Meldungen die Remote schickt
 const linkHold = {};
 const lastActState = {};
 function onActivity(n, id, on) {
@@ -299,6 +306,7 @@ function onActivity(n, id, on) {
 }
 // nach der Schonzeit nochmals mit dem letzten bekannten Zustand abgleichen
 setInterval(() => {
+  if (!awake()) return; // Display dunkel: nur Abgleich, die Live-Meldungen kommen trotzdem sofort
   for (const [n, id] of Object.entries(cfg.links)) {
     const a = live.get(id);
     if (a && homeSw[n] && (linkHold[n] || 0) <= Date.now() && state.home[n] !== (a.state === "ON")) onActivity(n, id, a.state === "ON");
@@ -311,6 +319,7 @@ const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: nu
 let nowTimers = [];
 function bluetvNowPort() { return 9556; } // 0.9.4: nur noch Hauptversion (TV-Box Plus), Beta 9558 entfernt
 function fetchNow() {
+  strom?.zaehle("abfragen");
   return new Promise((ok) => {
     require("http").get(`http://${process.env.BLUETV_NOW_HOST || "127.0.0.1"}:${bluetvNowPort()}/now`, { timeout: 3000 }, (res) => {
       let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => { try { ok(JSON.parse(t)); } catch { ok(null); } });
@@ -480,12 +489,20 @@ async function setupHandler(msg) {
       { id: "web", label: A("web"), field: { label: { value: A("openBrowser", { url: webUrl() }) } } },
       { id: "webCode", label: per((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
       { id: "pin", label: per((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`), field: { text: { value: "" } } },
+      { id: "stromsparen", label: A("power"), field: { dropdown: { value: cfg.stromsparen === "aus" ? "aus" : "normal",
+        items: [{ id: "normal", label: A("powerOn") }, { id: "aus", label: A("powerOff") }] } } },
     );
     return new uc.RequestUserInput(A("title"), fields);
   }
   if (!(msg instanceof uc.UserDataResponse)) return new uc.SetupError("OTHER");
   const v = msg.inputValues || {};
-  if (String(v.pin || "").trim()) await makeApiKey(String(v.pin).trim());
+  // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.); leere PIN bleibt erlaubt (später im Konfigurator)
+  if (String(v.pin || "").trim() && (await makeApiKey(String(v.pin).trim())) === false) {
+    return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
+  }
+  if (["normal", "aus"].includes(v.stromsparen) && v.stromsparen !== cfg.stromsparen) {
+    cfg.stromsparen = v.stromsparen; saveCfg(); log(`Stromsparen: ${cfg.stromsparen}`); strom?.neuStarten();
+  }
   const wc = String(v.webCode || "").trim();
   if (wc === "-") { cfg.webCode = ""; saveCfg(); log("Zugangscode für den Konfigurator entfernt"); }
   else if (wc) { cfg.webCode = hashCode(wc); cfg.webSecret = crypto.randomBytes(16).toString("hex"); saveCfg(); log("Zugangscode für den Konfigurator gesetzt"); }
@@ -516,11 +533,14 @@ function authed(req) {
   const c = (req.headers.cookie || "").split(/;\s*/).find((x) => x.startsWith("ah="))?.slice(3);
   return !!c && c.length === 64 && crypto.timingSafeEqual(Buffer.from(c), Buffer.from(authToken()));
 }
+const keyError = { pin: false }; // letzter Fehler beim Verbinden: PIN falsch (true) oder etwas anderes
 async function makeApiKey(pin) {
+  keyError.pin = false;
   try {
     cfg.apiKey = await remote.createKey(pin); saveCfg(); targetCache.at = 0; fnCache.at = 0;
     log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)");
     startLive();
+    strom?.neuStarten(); // Stromsparen: jetzt auch „Display dunkel“ erkennen
     if (cfg.bluetvOn === null) { // Blue TV erkennen → Zusatz einschalten (Geräte der Bridge ändern sich → Neustart)
       const f = await getFunctions(true);
       cfg.bluetvOn = !!f.bluetv; saveCfg();
@@ -528,7 +548,10 @@ async function makeApiKey(pin) {
       if (f.bluetv) { setTimeout(restart, 3000); return "restart"; } // Webseite zeigt „startet neu“ und wartet
     }
     return true;
-  } catch (e) { log("API-Schlüssel konnte nicht erzeugt werden:", e.message); return false; }
+  } catch (e) {
+    keyError.pin = /Anmeldung fehlgeschlagen.*Remote-API 40[13]/.test(e.message); // createKey(): Login mit der PIN abgelehnt (401/403)
+    log("API-Schlüssel konnte nicht erzeugt werden:", e.message); return false;
+  }
 }
 function resetPairing() {
   log("Kopplung zurückgesetzt (neuer Code/neue Bridge) → Neustart");
@@ -558,19 +581,30 @@ if (process.env.BLUETV_UPDATE_VERSION) setTimeout(() => updater.markGood(DIR, pr
 
 api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
 api.on(uc.Events.SubscribeEntities, (ids) => { if (!ids || ids.includes(ID.info)) pushInfo(true); });
-api.on(uc.Events.EnterStandby, () => log("Remote → Ruhemodus"));
-api.on(uc.Events.ExitStandby, () => log("Remote → wach"));
+// 0.9.7: Stromsparen statt eigener EnterStandby/ExitStandby-Handler. Bei „dunkel“ nur Takte seltener; bei „schlaf“ wird
+// NICHTS getrennt – die Apple-Home-Zentrale soll die Bridge erreichen, sobald die Remote wieder läuft.
+strom = stromsparen({
+  api, uc, log, name: "Home Bridge", version: info.version,
+  remote: (process.env.UC_CORE_URL || "http://127.0.0.1").replace(/^https?:\/\//, ""), // Test: Schein-Remote
+  stufe: () => (cfg.stromsparen === "aus" ? "aus" : "normal"),
+  schluessel: () => cfg.apiKey || "",
+  wach: (von) => { if (von === "schlaf") live.watchIds([...live.watch]).catch(() => {}); }, // nach Tiefschlaf Zustände auffrischen
+});
 api.init(info, setupHandler);
 
 // ---------- Lebenszeichen alle 5 min (0.2.7, Akku): Speicher, CPU, „LÜCKE“ = Plugin war angehalten ----------
 const BEAT_MS = 5 * 60000;
-let lastBeat = Date.now(), lastCpu = process.cpuUsage();
+let lastBeat = Date.now(), lastCpu = process.cpuUsage(), lastTick = Date.now(), beatSkips = 0;
 setInterval(() => {
-  const now = Date.now(), gap = (now - lastBeat) / 1000, cpu = process.cpuUsage(lastCpu);
+  const now = Date.now(), tickGap = (now - lastTick) / 1000, gapped = tickGap > BEAT_MS * 1.5 / 1000;
+  lastTick = now;
+  if (!awake() && !gapped && ++beatSkips < 3) return; // 0.9.7: Display dunkel → nur alle 15 min
+  beatSkips = 0;
+  const gap = (now - lastBeat) / 1000, cpu = process.cpuUsage(lastCpu);
   lastBeat = now; lastCpu = process.cpuUsage();
   const m = process.memoryUsage();
   const pct = ((cpu.user + cpu.system) / 1000 / (gap * 1000) * 100).toFixed(1);
-  log(`${gap > BEAT_MS * 1.5 / 1000 ? `LÜCKE ${Math.round(gap)} s – Plugin war angehalten! · ` : ""}Lebenszeichen · Speicher ${(m.rss / 1048576).toFixed(1)} MB · CPU ${pct} % · ${paired ? "gekoppelt" : "nicht gekoppelt"} · Home-Verbindungen ${conns} · Live ${live.connected ? "verbunden" : "aus"}`);
+  log(`${gapped ? `LÜCKE ${Math.round(tickGap)} s – Plugin war angehalten! · ` : ""}Strom ${strom?.zustand || "?"} · Lebenszeichen · Speicher ${(m.rss / 1048576).toFixed(1)} MB · CPU ${pct} % · ${paired ? "gekoppelt" : "nicht gekoppelt"} · Home-Verbindungen ${conns} · Live ${live.connected ? "verbunden" : "aus"}`);
 }, BEAT_MS);
 
 // ---------- Konfigurator im Heimnetz: http://<Remote>:9561 ----------
@@ -609,6 +643,7 @@ require("http").createServer(async (req, res) => {
   const text = (s) => { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); res.end(s); };
   const json = (o) => { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }); res.end(JSON.stringify(o)); };
   const html = (s) => { res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }); res.end(s); };
+  if (strom?.http(req, res)) return; // 0.9.7: GET /energie.json (Selbstmessung, keine persönlichen Daten)
   // Zugangscode
   if (u.pathname === "/api/login" && req.method === "POST") {
     const b = await readBody(req);
@@ -639,7 +674,7 @@ require("http").createServer(async (req, res) => {
       expose: cfg.expose.map((f) => f.id),
       functions: fns.functions.map((f) => ({ id: f.id, kind: f.kind, group: f.group, name: remote.nameOf(f.name, L) || fnKind(f) })),
       setupURI: bridge.setupURI(),
-      settings: { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, remoteLang: cfg.remoteLang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
+      settings: { stromsparen: cfg.stromsparen, box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, remoteLang: cfg.remoteLang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: BT },
       update: refresh ? (lastUpd = await updateInfo()) : lastUpd,
     });
   }
@@ -689,7 +724,8 @@ require("http").createServer(async (req, res) => {
       if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
       if (b.adDelay !== undefined && Number.isFinite(+b.adDelay)) cfg.adDelay = Math.min(30, Math.max(0, +b.adDelay));
       if (typeof b.bluetvOn === "boolean" && b.bluetvOn !== BT) { cfg.bluetvOn = b.bluetvOn; restartNeeded = true; }
-      saveCfg(); log("Einstellungen gespeichert:", { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: cfg.bluetvOn });
+      if (["normal", "aus"].includes(b.stromsparen) && b.stromsparen !== cfg.stromsparen) { cfg.stromsparen = b.stromsparen; strom?.neuStarten(); }
+      saveCfg(); log("Einstellungen gespeichert:", { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: cfg.bluetvOn, stromsparen: cfg.stromsparen });
       if (restartNeeded) setTimeout(restart, 1500);
       return json({ ok: true, restart: restartNeeded });
     }
@@ -730,6 +766,7 @@ require("http").createServer(async (req, res) => {
       bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad }, updateUrl: cfg.updateUrl ? "set" : "empty",
       homeSwitches: cfg.homeSwitches.length, actions: Object.keys(cfg.actions).length, links: Object.keys(cfg.links).length,
       momentary: Object.keys(cfg.momentary).length, expose: cfg.expose.map((f) => `${f.kind}:${f.entity}`),
+      energie: strom?.bericht(), // 0.9.7
       log: logTail(300).map(redact),
     };
     res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="home-bridge-diagnose-${new Date().toISOString().slice(0, 10)}.json"` });

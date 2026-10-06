@@ -153,6 +153,8 @@
       <label class="f bt"><span data-t="bluetvEntity"></span> <select id="bluetvEntity"></select></label>
       <label class="f bt"><span data-t="adDelay"></span> <input id="adDelay" type="number" min="0" max="30"></label>
       <label class="f bt"><span data-t="box"></span> <input id="box" inputmode="decimal"></label>
+      <label class="f"><span data-t="power"></span>
+        <select id="stromsparen"><option value="normal" data-t="powerOn"></option><option value="aus" data-t="powerOff"></option></select></label>
       <label class="f"><span data-t="updLink"></span> <input id="updateUrl"></label>
       <label class="f"><span data-t="advertiser"></span>
         <select id="advertiser"><option value="ciao">ciao</option><option value="bonjour-hap">bonjour-hap</option><option value="avahi">avahi</option></select></label>
@@ -298,7 +300,7 @@ async function saveExpose() { await api("/api/expose", { ids: [...fnSel] }); wai
 // ---------- Einstellungen, Kopplung, Update ----------
 async function saveSettings() {
   const r = await api("/api/settings", { box: $("box").value.trim(), updateUrl: $("updateUrl").value.trim(), advertiser: $("advertiser").value,
-    lang: $("lang").value, bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked });
+    lang: $("lang").value, bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked, stromsparen: $("stromsparen").value });
   if (r.restart) waitRestart(null, true); else { flash("setMsg", t("saved")); load(true); }
 }
 async function makeKey() {
@@ -346,7 +348,7 @@ async function load(refresh) {
     const players = S.bluetv.players.length ? S.bluetv.players : [{ id: st.bluetvEntity, name: st.bluetvEntity }];
     $("bluetvEntity").innerHTML = players.map((p) => `<option value="${esc(p.id)}"${p.id === st.bluetvEntity ? " selected" : ""}>${esc(p.name)} · ${esc(p.id.split(".")[0])}</option>`).join("");
     $("bluetvOn").checked = st.bluetvOn; $("btFound").textContent = S.apiKey ? (S.bluetvFound ? t("bluetvFound") : t("bluetvNotFound")) : "";
-    $("adDelay").value = st.adDelay; $("box").value = st.box; $("updateUrl").value = st.updateUrl; $("advertiser").value = st.advertiser;
+    $("adDelay").value = st.adDelay; $("stromsparen").value = st.stromsparen === "aus" ? "aus" : "normal"; $("box").value = st.box; $("updateUrl").value = st.updateUrl; $("advertiser").value = st.advertiser;
     $("pinLabel").textContent = `${t("pinLabel")} · ${t("apiKey")}: ${S.apiKey ? t("present") + " ✓" : t("missing")}`;
     $("updText").textContent = S.update.text; $("updBtn").disabled = !S.update.newer;
   }

@@ -29,6 +29,7 @@ pairs once and then sees every accessory behind it. No Homebridge, no extra comp
 | `src/remoteapi.js` | Remote core API: creates an API key from the web configurator PIN (PIN is not stored), lists entities, activities, macros, sends commands, reads the remote language. |
 | `src/live.js` | WebSocket to the remote core (`entity_change` events) – live state instead of polling. |
 | `src/i18n.js` | All texts in 12 languages (configurator, setup, accessory names). |
+| `src/stromsparen.js` | Shared power-saving module (version 1.1, kept identical across the author's integrations): detects "display dark" and deep sleep, self-measurement at `/energie.json`. |
 | `src/adb.js` | Optional key presses to the TV box (address from the settings or from the TV-Box Plus integration; only used by box-key actions and the blue TV play switch). |
 | `web/test.html`, `web/login.html` | Web configurator (single page) and login page for the optional access code. |
 | `build.sh` | Builds the package (see below). |
@@ -109,6 +110,9 @@ config folder and with it the HomeKit pairing – the guides warn about this.
 - **Language follows the remote** (`/api/cfg/localization`), can be set in the configurator.
 - **The web configurator PIN** is only used once to create the integration's own API key ("Home Bridge for Remote 3");
   users never type a key.
-- **Sleep:** the bridge only answers while the remote is awake or docked.
+- **Power saving** (setting, on by default): while the display is dark, background checks run less often; nothing is
+  disconnected, also not in deep sleep (Apple Home should reach the bridge as soon as the remote runs again).
+- **Sleep:** in deep sleep the whole process stops, so the bridge only answers while the remote is awake or docked. Apple
+  Home shows "No Response" for its accessories in the meantime.
 - **Remote Two:** should work, not tested yet.
 - **Diagnostics file** (configurator → Settings): no pairing data, codes, PIN, API key, IP or MAC addresses.

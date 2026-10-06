@@ -18,6 +18,7 @@ const E = {
   "hue.main.lampe": { entity_type: "switch", name: { de: "Stehlampe", en: "Floor lamp" }, attributes: { state: "OFF" } },
 };
 const clients = new Set();
+let power = "NORMAL";
 function push(id, attrs) {
   Object.assign(E[id].attributes, attrs);
   const m = JSON.stringify({ kind: "event", msg: "entity_change", msg_data: { entity_id: id, new_state: { attributes: attrs } } });
@@ -30,7 +31,10 @@ const srv = http.createServer((req, res) => {
     const u = new URL(req.url, "http://x");
     res.setHeader("Content-Type", "application/json");
     const list = (pred) => Object.entries(E).filter(pred).map(([id, e]) => ({ entity_id: id, integration_id: id.split(".").slice(0, 2).join("."), ...e }));
-    if (u.pathname === "/api/pub/login") { res.setHeader("Set-Cookie", "id=abc; Path=/"); return res.end("{}"); }
+    if (u.pathname === "/api/pub/login") {
+      if (JSON.parse(b || "{}").password === "9999") { res.statusCode = 401; return res.end('{"code":"UNAUTHORIZED"}'); } // falsche PIN
+      res.setHeader("Set-Cookie", "id=abc; Path=/"); return res.end("{}");
+    }
     if (u.pathname === "/api/pub/logout") return res.end("{}");
     if (u.pathname === "/api/auth/api_keys") { res.statusCode = req.method === "POST" ? 201 : 200; return res.end(req.method === "POST" ? '{"api_key":"testkey"}' : "[]"); }
     if (u.pathname === "/api/cfg/localization") return res.end(JSON.stringify({ language_code: process.env.MOCK_LANG || "de_DE", country_code: "CH" }));
@@ -47,6 +51,14 @@ const srv = http.createServer((req, res) => {
       console.log("BEFEHL", id, c);
       if (c === "switch.on" || c === "activity.on") setTimeout(() => push(id, { state: "ON" }), 300);
       if (c === "switch.off" || c === "activity.off") setTimeout(() => push(id, { state: "OFF" }), 300);
+      return res.end("{}");
+    }
+    // 0.9.7: Stromsparen – Display-Modus der Remote (NORMAL / IDLE / LOW_POWER / SUSPEND)
+    if (u.pathname === "/api/system/power") return res.end(JSON.stringify({ mode: power }));
+    if (u.pathname === "/mock/power") {
+      power = u.searchParams.get("mode");
+      const m = JSON.stringify({ kind: "event", msg: "power_mode_change", msg_data: { mode: power } });
+      for (const c of clients) c.send(m);
       return res.end("{}");
     }
     if (u.pathname === "/mock/push") { push(u.searchParams.get("id"), JSON.parse(u.searchParams.get("a"))); return res.end("{}"); }

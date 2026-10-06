@@ -51,6 +51,7 @@ class Live extends EventEmitter {
       this.emit("connected");
     });
     ws.on("message", (d) => {
+      this.emit("message"); // 0.9.7: für die Selbstmessung (Stromsparen)
       let m; try { m = JSON.parse(d); } catch { return; }
       if (m.kind !== "event" || m.msg !== "entity_change") return;
       const id = m.msg_data?.entity_id;

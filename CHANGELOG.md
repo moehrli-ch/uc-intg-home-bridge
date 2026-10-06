@@ -1,10 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.9.7 – 2026-10-06
+- **Power saving** (shared module 1.1, setting on the remote and in the configurator, on by default): while the remote display is
+  dark, background checks run less often. Apple Home stays reachable – nothing is disconnected, also not in deep sleep
+- Self-measurement at `http://<remote>:9561/energie.json` (no personal data) and in the diagnostics file
+- *Deutsch:* Stromsparen (bei dunklem Display seltener prüfen, Apple Home bleibt erreichbar), Selbstmessung unter /energie.json
+
+## 0.9.6 – 2026-10-05
+- Setup on the remote with a wrong web configurator PIN now shows an error ("authorization") instead of finishing with OK
 - Developer guide **docs/DEVELOPMENT.md** (architecture, HomeKit mapping, build, tests, CI)
 - Tests in the repository (`npm test`: name tests + full test with a fake remote and a HomeKit client, no real devices)
 - GitHub Actions: tests on every push; on a tag `v*` the package is built, checked and attached to the release
-- *Deutsch:* Entwickler-Unterlagen, Tests im Repo (`npm test`) und automatischer Bau auf GitHub
+- *Deutsch:* falsche PIN bei der Einrichtung → Fehlermeldung auf der Remote; Entwickler-Unterlagen, Tests im Repo (`npm test`) und automatischer Bau auf GitHub
 
 ## 0.9.5 – 2026-10-04
 - The info sensor on the remote shows code and pairing state right after setup (was empty until something changed)

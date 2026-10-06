@@ -28,10 +28,29 @@ const waitUp = async (before) => {
 };
 let fails = 0;
 const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok) fails++; };
+// Einrichtung wie die Remote (WebSocket 9560): Formular holen, PIN eintragen → Ergebnis-Zustand (OK/ERROR + Fehler)
+const setupWith = (pin) => new Promise((ok, no) => {
+  const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
+  const ws = new WebSocket("ws://127.0.0.1:9560"); let id = 1;
+  const send = (msg, data) => ws.send(JSON.stringify({ kind: "req", id: id++, msg, msg_data: data }));
+  const done = (r) => { clearTimeout(tm); ws.close(); ok(r); };
+  const tm = setTimeout(() => { ws.close(); no(new Error("Einrichtung antwortet nicht")); }, 15000);
+  ws.on("open", () => send("setup_driver", { reconfigure: true, setup_data: {} }));
+  ws.on("message", (m) => {
+    const j = JSON.parse(m);
+    if (j.msg !== "driver_setup_change") return;
+    if (j.msg_data?.require_user_action) send("set_driver_user_data", { input_values: { pin } });
+    else if (j.msg_data?.state === "OK" || j.msg_data?.state === "ERROR") done(j.msg_data);
+  });
+  ws.on("error", no);
+});
 
 (async () => {
   let st = await req("GET", P + "/api/state?refresh");
   check(!st.bluetvOn && st.switches.length === 1, `frisch: ohne Blue TV, 1 Home-Schalter (Sprache ${st.lang})`);
+  const bad = await setupWith("9999");
+  check(bad.state === "ERROR" && bad.error === "AUTHORIZATION_ERROR", `Einrichtung mit falscher PIN → Fehler auf der Remote (${bad.state} ${bad.error || ""})`);
+  check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
   let t0 = await startOf(); await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
@@ -85,8 +104,17 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
   await sleep(1800);
   ev = []; await push("hue.main.lampe", { state: "ON" }); await sleep(600);
   check(ev.some((x) => /(Stehlampe|Floor lamp)=1/.test(x)), "Lampe an der Remote → Zustand in Apple Home");
+  // 0.9.7: Stromsparen – Display dunkel: Apple Home bleibt bedienbar, Bericht unter /energie.json
+  await req("GET", "http://127.0.0.1:8799/mock/power?mode=IDLE"); await sleep(800);
+  let en = await req("GET", P + "/energie.json");
+  check(en.zustand === "dunkel" && en.live_meldungen && !en.getrennt, `Display dunkel → Zustand ${en.zustand}, nichts getrennt`);
+  ev = []; await c.setCharacteristics({ [map[fn(/^Blu-ray$/)]]: false }); await sleep(900);
+  check(ev.some((x) => x === "Blu-ray=0"), "bei dunklem Display: Apple Home schaltet weiter (Blu-ray aus, Zustand kommt zurück)");
+  await req("GET", "http://127.0.0.1:8799/mock/power?mode=NORMAL"); await sleep(800);
+  en = await req("GET", P + "/energie.json");
+  check(en.zustand === "wach" && en.plugin === "Home Bridge" && en.baustein === "1.1" && en.seit_start?.dunkel?.minuten >= 0, `/energie.json: ${en.plugin} ${en.version}, Baustein ${en.baustein}, Zustand ${en.zustand}`);
   const diag = await req("GET", P + "/api/diagnose");
-  check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)), "Diagnose ohne Code, Setup-Link und Schlüssel");
+  check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && diag.energie?.baustein === "1.1", "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
   console.log(fails ? `\n❌ ${fails} Fehler` : "\n✅ alles bestanden (Befehle an die Schein-Remote: siehe deren Ausgabe)");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error("FEHLER", e); process.exit(1); });
