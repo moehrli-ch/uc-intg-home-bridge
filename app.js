@@ -119,7 +119,8 @@ function uniqueName(wanted, suffix) {
   return name;
 }
 const state = { home: {}, paused: false, ad: false, lastHome: null, homeGets: 0, homeSets: 0 };
-const homeTouch = (what) => { state.lastHome = new Date().toISOString(); log("Apple Home:", what); strom?.zaehle("homekit_befehle"); };
+// 1.3: nur echte Befehle zählen und halten 60 s „wach“ – eine HomeKit-Verbindung allein nicht (die Zentrale verbindet sich oft neu)
+const homeTouch = (what, cmd = true) => { state.lastHome = new Date().toISOString(); log("Apple Home:", what); if (cmd) { strom?.zaehle("homekit_befehle"); strom?.befehl?.(); } };
 // 0.9.7: Stromsparen – wird unten nach der Integrations-API angelegt; Takte fragen awake()
 let strom = null;
 const awake = () => !strom || strom.aktiv;
@@ -242,25 +243,62 @@ async function boxHost() {
   }
   return "";
 }
+// 0.9.9: Taste über TV-Box Plus (ab 0.5.55: POST 127.0.0.1:9556/taste) – deren ADB-Verbindung, kein eigener Schlüssel,
+// keine „USB-Debugging zulassen?“-Frage am TV. Ergebnis: "ok" | "fallback" (TV-Box Plus fehlt/zu alt) | "error"
+function tvboxKey(code) {
+  return new Promise((ok) => {
+    const body = JSON.stringify({ code });
+    const req = require("http").request({ host: "127.0.0.1", port: 9556, path: "/taste", method: "POST", timeout: 3000,
+      headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) } }, (res) => {
+      let t = ""; res.on("data", (c) => (t += c));
+      res.on("end", () => {
+        let j = {}; try { j = JSON.parse(t); } catch { /* egal */ }
+        if (res.statusCode === 200 && j.ok) ok({ r: "ok", ms: j.ms });
+        else if (res.statusCode === 404 || (res.statusCode === 400 && /nicht erlaubt/.test(j.error || ""))) ok({ r: "fallback" });
+        else ok({ r: "error", why: `${res.statusCode} ${j.error || ""}`.trim() });
+      });
+    });
+    req.on("timeout", () => { req.destroy(); ok({ r: "error", why: "keine Antwort in 3 s" }); });
+    req.on("error", (e) => ok(e.code === "ECONNREFUSED" ? { r: "fallback" } : { r: "error", why: e.message }));
+    req.end(body);
+  });
+}
 async function boxKey(code) {
   const t = Date.now();
+  const via = await tvboxKey(code);
+  if (via.r === "ok") { log(`Box: Taste ${BOX_KEYS[code] || code} über TV-Box Plus gesendet (${Date.now() - t} ms)`); return; }
+  // Box über TV-Box Plus nicht erreichbar: NICHT selbst verbinden – sonst fragt die Box nach dem eigenen Schlüssel
+  if (via.r === "error") { log(`Box: Taste ${BOX_KEYS[code] || code} nicht gesendet – TV-Box Plus meldet: ${via.why}`); return; }
   if (!(await boxHost())) { log("Box-Taste: keine Box-Adresse (Konfigurator → Einstellungen)"); return; }
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      if (!adb?.connected) {
-        adb = new AdbConnection({ host: cfg.box, keyDir: DIR });
-        adb.on("close", () => { adb = null; });
-        await adb.connect(8000);
-      }
-      await adb.shell(`input keyevent ${code}`, 5000);
+      const conn = await adbReady();
+      await conn.shell(`input keyevent ${code}`, 5000);
       log(`Box ${cfg.box}: Taste ${BOX_KEYS[code] || code} gesendet (${Date.now() - t} ms)`);
       return;
     } catch (e) {
       log(`Box ${cfg.box}: Versuch ${attempt} fehlgeschlagen: ${e.message}`);
       try { adb?.close(); } catch { /* egal */ }
       adb = null;
+      // Box wartet auf „USB-Debugging zulassen?“ – nicht gleich nochmals verbinden, sonst kommt die Frage ein zweites Mal
+      if (e.message === "AUTH_TIMEOUT") { log("Box: Bitte am TV „USB-Debugging zulassen“ mit „Immer von diesem Computer zulassen“ bestätigen"); return; }
     }
   }
+}
+// 0.9.9: nur EINE Verbindung gleichzeitig aufbauen. Vorher baute ein zweiter Tastendruck während des Verbindens eine
+// zweite Verbindung auf → die Box fragte zweimal „USB-Debugging zulassen?“ (User 06.10.)
+let adbConnecting = null;
+function adbReady() {
+  if (adb?.connected) return Promise.resolve(adb);
+  if (!adbConnecting) {
+    const conn = new AdbConnection({ host: cfg.box, keyDir: DIR });
+    conn.on("close", () => { if (adb === conn) adb = null; });
+    adbConnecting = conn.connect(30000) // Zeit für die Bestätigung am TV
+      .then(() => { adb = conn; return conn; })
+      .catch((e) => { try { conn.close(); } catch { /* egal */ } throw e; })
+      .finally(() => { adbConnecting = null; });
+  }
+  return adbConnecting;
 }
 
 // ---------- Aktionen der Home-Schalter ----------
@@ -417,7 +455,7 @@ function publish() {
     .then(() => {
       paired = bridge._accessoryInfo?.paired?.() ?? false;
       const http = bridge._server?.httpServer;
-      http?.on?.("connection-opened", (c) => { conns++; homeTouch(`Verbindung von ${c.remoteAddress} (offen: ${conns})`); });
+      http?.on?.("connection-opened", (c) => { conns++; homeTouch(`Verbindung von ${c.remoteAddress} (offen: ${conns})`, false); });
       http?.on?.("connection-closed", (c) => { conns = Math.max(0, conns - 1); log(`Apple Home: Verbindung zu ${c.remoteAddress} zu (offen: ${conns})`); });
       log(`HomeKit-Bridge „${BRIDGE_NAME}“ läuft · ${Object.keys(bridge.bridgedAccessories).length} Geräte · Kopplungscode ${cfg.pin} · ${paired ? "bereits gekoppelt" : "noch nicht gekoppelt"} · Setup-Link ${bridge.setupURI()}`);
       pushInfo();

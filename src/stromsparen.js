@@ -1,5 +1,7 @@
 // stromsparen.js – gemeinsamer Stromspar-Baustein für alle eigenen Integrationen der Remote 3
-// (Node, @unfoldedcircle/integration-api). Version 1.1 · 06.10.2026 · Doku: stromsparen/ANLEITUNG.md
+// (Node, @unfoldedcircle/integration-api). Version 1.3 · 06.10.2026 · Doku: stromsparen/ANLEITUNG.md
+// 1.3: offene Web-App und eingehende Befehle gelten als „wach“ (Vorschlag Remote-Web-App)
+// 1.2: Schlaf wurde doppelt gezählt (wach negativ) – behoben (Meldung TV-Box Plus)
 // 1.1: Selbstmessung (Rechenzeit, Speicher, Zähler pro Zustand) + Bericht unter /energie.json für die Web-App
 //
 // Kennt drei Zustände und ruft dafür die Funktionen des Plugins auf:
@@ -38,6 +40,9 @@ const DUNKEL = new Set(["IDLE", "LOW_POWER"]);
  * @param {()=>void} [o.verbinden]          Verbindungen wieder aufbauen + Stand neu holen
  * @param {string} [o.name]       Anzeigename des Plugins für den Bericht (z. B. "TV-Box Plus")
  * @param {string} [o.version]    Version des Plugins für den Bericht
+ * @param {string|false} [o.zuschauerUrl]  Web-App-Abfrage „schaut jemand zu?“, Standard http://127.0.0.1:9571/zuschauer.json,
+ *                                false = aus. Wird nur gefragt, solange das Display der Remote aus ist.
+ * @param {number} [o.zuschauerMs] Abfrage-Abstand, Standard 15000
  */
 function stromsparen(o) {
   const log = o.log || (() => {});
@@ -55,24 +60,35 @@ function stromsparen(o) {
   const start = Date.now();
   let seit = Date.now(), cpuSeit = process.cpuUsage(), tick = Date.now(), schlafLuecken = 0, schlafMs = 0;
   const minuten = [];            // Schnappschüsse der Summen, 1 pro Minute, max. 61 → „letzte Stunde“
+  let buchungen = [];            // Buchungen seit dem letzten Minutentakt: { z, von, bis }
   function buche() {
     const jetzt = Date.now(), cpu = process.cpuUsage(cpuSeit);
     const topf = summe[zustand];
     topf.ms += jetzt - seit; topf.cpu_ms += (cpu.user + cpu.system) / 1000;
+    buchungen.push({ z: zustand, von: seit, bis: jetzt });
     seit = jetzt; cpuSeit = process.cpuUsage();
   }
   const kopie = () => JSON.parse(JSON.stringify(summe));
-  const messTimer = setInterval(() => {
+  // 1.2: Schlaf-Lücke nur einmal zählen. Zuerst normal buchen, dann den Teil der Lücke, der in „wach“/„dunkel“
+  // gelandet ist, nach „schlaf“ umbuchen. Was schon als „schlaf“ gebucht ist (enter_standby kam), bleibt, wie es ist.
+  function minutentakt() {
     const jetzt = Date.now(), luecke = jetzt - tick - 60000;
     tick = jetzt;
+    buche();
     if (luecke > 30000) {        // Prozess stand still → Remote hat geschlafen
       schlafLuecken++; schlafMs += luecke;
-      summe.schlaf.ms += luecke; seit += luecke;   // Schlafzeit nicht dem aktuellen Zustand anrechnen
+      const lueckeVon = jetzt - luecke;
+      for (const b of buchungen) {
+        if (b.z === "schlaf") continue;
+        const teil = Math.min(b.bis, jetzt) - Math.max(b.von, lueckeVon);
+        if (teil > 0) { summe[b.z].ms -= teil; summe.schlaf.ms += teil; }
+      }
     }
-    buche();
+    buchungen = [];
     minuten.push({ t: jetzt, s: kopie() });
     if (minuten.length > 61) minuten.shift();
-  }, 60000);
+  }
+  const messTimer = setInterval(minutentakt, 60000);
   if (messTimer.unref) messTimer.unref();
   function auswerten(jetztS, vorherS) {
     const aus = {};
@@ -85,6 +101,42 @@ function stromsparen(o) {
     }
     return aus;
   }
+
+  // ---------- Wer gilt als „schaut hin“? (1.3) ----------
+  // Display der Remote an ODER Web-App offen und benutzt ODER Befehl in den letzten 60 s.
+  let remoteDunkel = false;      // letzter gemeldeter Modus der Remote: IDLE/LOW_POWER
+  let hinschauenBis = 0;         // bis wann Web-App/Befehl als „wach“ zählt
+  let hinschauTimer = null;
+  function bewerte(grund) {
+    if (zustand === "schlaf") return;
+    if (!remoteDunkel || Date.now() < hinschauenBis) setze("wach", grund);
+    else setze("dunkel", grund);
+  }
+  function hinschauen(ms, grund) {
+    hinschauenBis = Math.max(hinschauenBis, Date.now() + ms);
+    clearTimeout(hinschauTimer);
+    hinschauTimer = setTimeout(() => bewerte("niemand schaut mehr hin"), hinschauenBis - Date.now() + 50);
+    if (zustand !== "schlaf") setze("wach", grund);
+  }
+  function modus(mode, wakeup) {
+    if (mode === "NORMAL") { remoteDunkel = false; setze("wach", wakeup ? "aufgewacht" : "Display an"); }
+    else if (DUNKEL.has(mode)) { remoteDunkel = true; bewerte(mode); }
+    else if (mode === "SUSPEND") setze("schlaf", "SUSPEND");
+  }
+  // Web-App fragen, ob jemand zuschaut – nur bei dunklem Display, nur 127.0.0.1. Antwortet sie nicht (nicht
+  // installiert), nur noch alle 5 min versuchen.
+  const zuschauerUrl = o.zuschauerUrl === undefined ? "http://127.0.0.1:9571/zuschauer.json" : o.zuschauerUrl;
+  let zuschauerFehler = 0, zuschauerRunde = 0;
+  const zuschauerTimer = zuschauerUrl ? setInterval(async () => {
+    if (!remoteDunkel || zustand === "schlaf") return;
+    if (zuschauerFehler >= 3 && (++zuschauerRunde % 20) !== 0) return;
+    try {
+      const z = await (await fetch(zuschauerUrl, { signal: AbortSignal.timeout(3000) })).json();
+      zuschauerFehler = 0;
+      if (z.offen > 0 && z.app_vor_s != null && z.app_vor_s < 90) hinschauen(30000, "Web-App offen");
+    } catch { zuschauerFehler++; }
+  }, o.zuschauerMs || 15000) : null;
+  if (zuschauerTimer && zuschauerTimer.unref) zuschauerTimer.unref();
 
   function setze(neu, grund) {
     if (stufe() === "aus" && neu !== "wach") return;
@@ -106,7 +158,7 @@ function stromsparen(o) {
 
   // 1. Ereignisse der Integrations-API (Tiefschlaf)
   o.api.on(o.uc.Events.EnterStandby, () => setze("schlaf", "enter_standby"));
-  o.api.on(o.uc.Events.ExitStandby, () => setze("wach", "exit_standby"));
+  o.api.on(o.uc.Events.ExitStandby, () => { remoteDunkel = false; setze("wach", "exit_standby"); });
 
   // 2. Live-Meldungen der Remote (Display an/aus) – nur mit Schlüssel
   function verbinde() {
@@ -123,7 +175,7 @@ function stromsparen(o) {
       log("Stromsparen: Live-Meldungen der Remote verbunden");
       // Startzustand einmal holen (sonst erst beim nächsten Wechsel bekannt)
       fetch(`http://${remote}/api/system/power`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(5000) })
-        .then((r) => r.json()).then((p) => { if (DUNKEL.has(p.mode) && zustand === "wach") setze("dunkel", `Start ${p.mode}`); })
+        .then((r) => r.json()).then((p) => { if (DUNKEL.has(p.mode) && zustand === "wach") modus(p.mode); })
         .catch(() => { /* egal, dann ab nächstem Wechsel */ });
     });
     ws.on("message", (d) => {
@@ -131,9 +183,7 @@ function stromsparen(o) {
       if (!s.includes('"power_mode_change"')) return;
       let m; try { m = JSON.parse(s); } catch { return; }
       const mode = m.msg_data && m.msg_data.mode;
-      if (mode === "NORMAL") setze("wach", m.msg_data.wakeup ? "aufgewacht" : "Display an");
-      else if (DUNKEL.has(mode)) { if (zustand !== "schlaf") setze("dunkel", mode); }
-      else if (mode === "SUSPEND") setze("schlaf", "SUSPEND");
+      modus(mode, m.msg_data.wakeup);
     });
     const weg = () => {
       clearInterval(puls); puls = null; ws = null;
@@ -155,7 +205,7 @@ function stromsparen(o) {
     const jetztS = kopie();
     const vorStunde = minuten.length ? minuten[0].s : null;
     return {
-      plugin: o.name || "", version: o.version || "", baustein: "1.1",
+      plugin: o.name || "", version: o.version || "", baustein: "1.3",
       stufe: stufe(), zustand, live_meldungen: !!ws, getrennt,
       laufzeit_min: Math.round((Date.now() - start) / 60000),
       speicher_mb: +(process.memoryUsage().rss / 1048576).toFixed(1),
@@ -177,13 +227,18 @@ function stromsparen(o) {
       res.end(JSON.stringify(bericht()));
       return true;
     },
+    /** Bei jedem eingehenden Befehl aufrufen: gilt 60 s als „wach“ (Bild sofort aktuell, auch bei dunklem Display) */
+    befehl() { hinschauen(60000, "Befehl"); },
+    /** nur für Tests */
+    _minutentakt: minutentakt,
+    _modus: modus,
     /** aktueller Zustand: "wach" | "dunkel" | "schlaf" */
     get zustand() { return zustand; },
     /** true, wenn Bilder/Takte gerade laufen dürfen */
     get aktiv() { return zustand === "wach" || stufe() === "aus"; },
     /** nach neuem Schlüssel oder geänderter Stufe aufrufen */
     neuStarten() { if (ws) { try { ws.close(); } catch { /* egal */ } } else verbinde(); if (stufe() === "aus") setze("wach", "Stufe aus"); },
-    beenden() { beendet = true; clearInterval(messTimer); clearTimeout(neuTimer); clearInterval(puls); try { ws && ws.close(); } catch { /* egal */ } },
+    beenden() { beendet = true; clearInterval(messTimer); clearInterval(zuschauerTimer); clearTimeout(hinschauTimer); clearTimeout(neuTimer); clearInterval(puls); try { ws && ws.close(); } catch { /* egal */ } },
   };
 }
 

@@ -65,6 +65,7 @@ const srv = http.createServer((req, res) => {
       return res.end("{}");
     }
     if (u.pathname === "/mock/subs") return res.end(JSON.stringify(subs));
+    if (u.pathname === "/mock/tasten") return res.end(JSON.stringify(tasten));
     if (u.pathname === "/mock/push") { push(u.searchParams.get("id"), JSON.parse(u.searchParams.get("a"))); return res.end("{}"); }
     res.statusCode = 404; res.end("{}");
   });
@@ -78,7 +79,12 @@ new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) =>
 });
 srv.listen(8799, () => console.log("Schein-Remote auf Port 8799"));
 // Blue-TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)
+const tasten = []; // 0.9.9: über /taste gesendete Box-Tasten (TV-Box Plus ab 0.5.55)
 http.createServer((req, res) => {
+  if (req.url === "/taste" && req.method === "POST") {
+    let b = ""; req.on("data", (c) => (b += c));
+    return req.on("end", () => { try { tasten.push(JSON.parse(b).code); res.end('{"ok":true,"ms":5}'); } catch { res.statusCode = 400; res.end('{"ok":false,"error":"kein JSON"}'); } });
+  }
   const a = E["bluetv_swisscom.main.bluetv"].attributes;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify({ active: true, title: a.media_title || "", playing: a.state === "PLAYING", film: !!a._film, kind: a._film ? "film" : "news", genre: a._film ? ["100.109"] : ["700.701"] }));

@@ -70,7 +70,8 @@ Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI
 
 - The bridge only answers while the remote is **awake**. If the remote sleeps (out of the dock, not used) or the
   battery is empty, Apple Home shows *No response* until you pick up the remote. In the dock it is always reachable.
-  (Behaviour in deep sleep out of the dock is still being measured in the beta.)
+  Confirmed in the beta: in deep sleep the Home app shows *No response* and Siri cannot switch these accessories.
+  Tip: keep the remote in the dock when automations or Siri should work all the time.
 - Apple Home keeps its own names: renaming a switch in the configurator later does not rename it in the Home app.
 - blue TV box keys (Play, Pause, …) use ADB like the blue TV integration; the first time the TV asks to *allow USB
   debugging* (tick *Always allow*).
@@ -136,7 +137,8 @@ Eigene installieren* → Einrichtung → **`http://<IP der Remote>:9561`** öffn
 Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/KI-HILFE.md)
 
 **Wichtig:** Nur einmal installieren, danach nur noch per Selbst-Update – neu hochladen löscht die Kopplung.
-Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt.
+Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt. Im Tiefschlaf zeigt die Home-App „Antwortet nicht“,
+und Siri kann diese Geräte nicht schalten. Tipp: Remote ins Dock legen, wenn Automationen und Siri immer gehen sollen.
 
 Gefällt dir das Plugin? Über einen Kaffee freue ich mich: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
 

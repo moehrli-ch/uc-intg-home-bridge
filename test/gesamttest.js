@@ -78,7 +78,23 @@ const setupWith = (pin) => new Promise((ok, no) => {
   c2.on("event", (e) => { for (const ch of e.characteristics) ev.push(`${rev[`${ch.aid}.${ch.iid}`]}=${ch.value}`); });
   await c2.subscribeCharacteristics(Object.values(map));
   const got = (name, val) => ev.includes(`${name}=${val}`);
+  const fn0 = (re) => Object.keys(map).find((k) => re.test(k));
   const BT = "bluetv_swisscom.main.bluetv";
+  // 0.9.7/1.3: Stromsparen – gleich nach dem Koppeln (noch kein HomeKit-Befehl, der 60 s „wach“ hält)
+  // warten, bis der Stromspar-Baustein seine Live-Verbindung hat (verbindet ~3 s nach dem Start)
+  const strVerbunden = (t) => String(t).lastIndexOf("Stromsparen: Live-Meldungen der Remote verbunden") > String(t).lastIndexOf(" gestartet (");
+  for (let i = 0; i < 60 && !strVerbunden(await req("GET", P + "/log")); i++) await sleep(250);
+  await sleep(700); // Anmeldung am Kanal battery_status abwarten
+  await req("GET", "http://127.0.0.1:8799/mock/power?mode=IDLE"); await sleep(800);
+  let en = await req("GET", P + "/energie.json");
+  check(en.zustand === "dunkel" && en.live_meldungen && !en.getrennt, `Display dunkel → Zustand ${en.zustand}, nichts getrennt`);
+  ev = []; await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: true }); await sleep(900);
+  en = await req("GET", P + "/energie.json");
+  check(ev.some((x) => x === "Blu-ray=1") && en.zustand === "wach", `bei dunklem Display: Apple Home schaltet (Blu-ray an) und gilt 60 s als „wach“ (${en.zustand})`);
+  await req("GET", "http://127.0.0.1:8799/mock/power?mode=NORMAL"); await sleep(500);
+  en = await req("GET", P + "/energie.json");
+  check(en.zustand === "wach" && en.plugin === "Home Bridge" && /^1\.\d+$/.test(en.baustein), `/energie.json: ${en.plugin}, Baustein ${en.baustein}, Zustand ${en.zustand}`);
+  await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: false }); await sleep(600);
 
   ev = []; await push(BT, { media_artist: "8 RTL · Werbung noch 3:00" }); await sleep(3000);
   check(got(N("adStart"), 0) && got(N("adSensor"), 1), "Werbung beginnt → Taste + Sensor");
@@ -104,20 +120,15 @@ const setupWith = (pin) => new Promise((ok, no) => {
   await sleep(1800);
   ev = []; await push("hue.main.lampe", { state: "ON" }); await sleep(600);
   check(ev.some((x) => /(Stehlampe|Floor lamp)=1/.test(x)), "Lampe an der Remote → Zustand in Apple Home");
-  // 0.9.7: Stromsparen – Display dunkel: Apple Home bleibt bedienbar, Bericht unter /energie.json
-  await req("GET", "http://127.0.0.1:8799/mock/power?mode=IDLE"); await sleep(800);
-  let en = await req("GET", P + "/energie.json");
-  check(en.zustand === "dunkel" && en.live_meldungen && !en.getrennt, `Display dunkel → Zustand ${en.zustand}, nichts getrennt`);
-  ev = []; await c.setCharacteristics({ [map[fn(/^Blu-ray$/)]]: false }); await sleep(900);
-  check(ev.some((x) => x === "Blu-ray=0"), "bei dunklem Display: Apple Home schaltet weiter (Blu-ray aus, Zustand kommt zurück)");
-  await req("GET", "http://127.0.0.1:8799/mock/power?mode=NORMAL"); await sleep(800);
-  en = await req("GET", P + "/energie.json");
-  check(en.zustand === "wach" && en.plugin === "Home Bridge" && en.baustein === "1.1" && en.seit_start?.dunkel?.minuten >= 0, `/energie.json: ${en.plugin} ${en.version}, Baustein ${en.baustein}, Zustand ${en.zustand}`);
+  await c.setCharacteristics({ [map[N("play")]]: false }); await sleep(600);
+  await c.setCharacteristics({ [map[N("play")]]: true }); await sleep(600);
+  const tasten = await req("GET", "http://127.0.0.1:8799/mock/tasten");
+  check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box Plus (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
   const subs = await req("GET", "http://127.0.0.1:8799/mock/subs");
   check(subs.length && subs.every((s) => !s.includes("all")) && subs.some((s) => s.includes("entity_media_player")),
     `Live-Kanäle sparsam (kein „all“): ${subs.map((s) => s.join("+")).join(" · ")}`);
   const diag = await req("GET", P + "/api/diagnose");
-  check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && diag.energie?.baustein === "1.1", "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
+  check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && /^1\.\d+$/.test(diag.energie?.baustein || ""), "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
   console.log(fails ? `\n❌ ${fails} Fehler` : "\n✅ alles bestanden (Befehle an die Schein-Remote: siehe deren Ausgabe)");
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.error("FEHLER", e); process.exit(1); });

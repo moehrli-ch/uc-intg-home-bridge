@@ -30,7 +30,7 @@ pairs once and then sees every accessory behind it. No Homebridge, no extra comp
 | `src/live.js` | WebSocket to the remote core (`entity_change` events) – live state instead of polling. Subscribes only to `entity_activity`, `entity_switch` and, with blue TV, `entity_media_player` (never `all`); other entities are dropped before parsing. |
 | `src/i18n.js` | All texts in 12 languages (configurator, setup, accessory names). |
 | `src/stromsparen.js` | Shared power-saving module (version 1.1, kept identical across the author's integrations): detects "display dark" and deep sleep, self-measurement at `/energie.json`. |
-| `src/adb.js` | Optional key presses to the TV box (address from the settings or from the TV-Box Plus integration; only used by box-key actions and the blue TV play switch). |
+| `src/adb.js` | Fallback for box keys. Normally keys go through the TV-Box Plus integration (`POST 127.0.0.1:9556/taste`, 0.5.55+) and its existing box connection, so the TV never asks to allow USB debugging for the bridge. Only if TV-Box Plus is missing or too old does the bridge connect itself (one connection at a time). |
 | `web/test.html`, `web/login.html` | Web configurator (single page) and login page for the optional access code. |
 | `build.sh` | Builds the package (see below). |
 | `update-server.js` | Development only: serves packages from `dist/` to a test remote on the local network. |

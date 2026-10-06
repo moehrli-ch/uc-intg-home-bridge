@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.10 – 2026-10-06
+- Power-saving module 1.3: an open web app counts as "awake"; a HomeKit command keeps the bridge "awake" for 60 s.
+  Only real commands count – a HomeKit hub (re)connecting does not
+- *Deutsch:* Stromspar-Baustein 1.3; nur echte Apple-Home-Befehle halten 60 s „wach“, Verbindungen der Zentrale nicht
+
+## 0.9.9 – 2026-10-06
+- Box keys (e.g. the blue TV play switch) go through the TV-Box Plus integration (0.5.55 or newer) and its existing box
+  connection – the TV no longer asks "Allow USB debugging?" for the Home Bridge. Older versions: own connection as before
+- Own box connection: only one connection at a time (pressing Play and Pause quickly used to ask twice on the TV)
+- Power-saving module 1.2 (sleep time no longer counted twice in /energie.json)
+- Docs: in deep sleep the Home app shows "No response" (tip: dock)
+- *Deutsch:* Box-Tasten über TV-Box Plus (keine „USB-Debugging zulassen?“-Frage mehr), nie mehr doppelte Frage, Stromspar-Baustein 1.2
+
 ## 0.9.8 – 2026-10-06
 - Live connection to the remote subscribes only to what it needs (activities, switches and – only with blue TV – the player)
   instead of everything: about 60 instead of 350 messages and 17 KB instead of 6.8 MB per minute. Messages of other
