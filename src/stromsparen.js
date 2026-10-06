@@ -1,5 +1,6 @@
 // stromsparen.js – gemeinsamer Stromspar-Baustein für alle eigenen Integrationen der Remote 3
-// (Node, @unfoldedcircle/integration-api). Version 1.3 · 06.10.2026 · Doku: stromsparen/ANLEITUNG.md
+// (Node, @unfoldedcircle/integration-api). Version 1.4 · 06.10.2026 · Doku: stromsparen/ANLEITUNG.md
+// 1.4: Web-App-Frist 3× Abfrageabstand (kein Flackern alle 30 s), beim Dunkelwerden sofort fragen (Meldung TV-Box Plus)
 // 1.3: offene Web-App und eingehende Befehle gelten als „wach“ (Vorschlag Remote-Web-App)
 // 1.2: Schlaf wurde doppelt gezählt (wach negativ) – behoben (Meldung TV-Box Plus)
 // 1.1: Selbstmessung (Rechenzeit, Speicher, Zähler pro Zustand) + Bericht unter /energie.json für die Web-App
@@ -120,22 +121,33 @@ function stromsparen(o) {
   }
   function modus(mode, wakeup) {
     if (mode === "NORMAL") { remoteDunkel = false; setze("wach", wakeup ? "aufgewacht" : "Display an"); }
-    else if (DUNKEL.has(mode)) { remoteDunkel = true; bewerte(mode); }
+    else if (DUNKEL.has(mode)) {
+      remoteDunkel = true;
+      // Beim Dunkelwerden zuerst die Web-App fragen – sonst stocken die Bilder bis zur nächsten Abfrage
+      if (zuschauerUrl && zuschauerFehler < 3 && zustand === "wach") fragen().finally(() => bewerte(mode));
+      else bewerte(mode);
+    }
     else if (mode === "SUSPEND") setze("schlaf", "SUSPEND");
   }
   // Web-App fragen, ob jemand zuschaut – nur bei dunklem Display, nur 127.0.0.1. Antwortet sie nicht (nicht
   // installiert), nur noch alle 5 min versuchen.
   const zuschauerUrl = o.zuschauerUrl === undefined ? "http://127.0.0.1:9571/zuschauer.json" : o.zuschauerUrl;
+  const zuschauerMs = o.zuschauerMs || 15000;
+  // Frist = 3 Abfragen: Eine verpasste oder langsame Abfrage lässt den Zustand nicht kippen (1.3 flackerte alle 30 s)
+  const ZUSCHAUER_FRIST = zuschauerMs * 3;
   let zuschauerFehler = 0, zuschauerRunde = 0;
-  const zuschauerTimer = zuschauerUrl ? setInterval(async () => {
-    if (!remoteDunkel || zustand === "schlaf") return;
-    if (zuschauerFehler >= 3 && (++zuschauerRunde % 20) !== 0) return;
+  async function fragen() {
     try {
       const z = await (await fetch(zuschauerUrl, { signal: AbortSignal.timeout(3000) })).json();
       zuschauerFehler = 0;
-      if (z.offen > 0 && z.app_vor_s != null && z.app_vor_s < 90) hinschauen(30000, "Web-App offen");
+      if (z.offen > 0 && z.app_vor_s != null && z.app_vor_s < 90) hinschauen(ZUSCHAUER_FRIST, "Web-App offen");
     } catch { zuschauerFehler++; }
-  }, o.zuschauerMs || 15000) : null;
+  }
+  const zuschauerTimer = zuschauerUrl ? setInterval(() => {
+    if (!remoteDunkel || zustand === "schlaf") return;
+    if (zuschauerFehler >= 3 && (++zuschauerRunde % 20) !== 0) return;
+    fragen();
+  }, zuschauerMs) : null;
   if (zuschauerTimer && zuschauerTimer.unref) zuschauerTimer.unref();
 
   function setze(neu, grund) {
@@ -205,7 +217,7 @@ function stromsparen(o) {
     const jetztS = kopie();
     const vorStunde = minuten.length ? minuten[0].s : null;
     return {
-      plugin: o.name || "", version: o.version || "", baustein: "1.3",
+      plugin: o.name || "", version: o.version || "", baustein: "1.4",
       stufe: stufe(), zustand, live_meldungen: !!ws, getrennt,
       laufzeit_min: Math.round((Date.now() - start) / 60000),
       speicher_mb: +(process.memoryUsage().rss / 1048576).toFixed(1),

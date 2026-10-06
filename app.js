@@ -254,12 +254,16 @@ function tvboxKey(code) {
       res.on("end", () => {
         let j = {}; try { j = JSON.parse(t); } catch { /* egal */ }
         if (res.statusCode === 200 && j.ok) ok({ r: "ok", ms: j.ms });
-        else if (res.statusCode === 404 || (res.statusCode === 400 && /nicht erlaubt/.test(j.error || ""))) ok({ r: "fallback" });
+        else if (res.statusCode === 404) ok({ r: "fallback" }); // TV-Box Plus vor 0.5.55 kennt /taste nicht
+        // 0.9.11: „Taste nicht erlaubt“ nur melden – ein Rückfall würde die eigene Verbindung aufbauen (Frage am TV, Test-Labor 06.10.)
+        else if (res.statusCode === 400 && /nicht erlaubt/.test(j.error || "")) ok({ r: "error", why: "diese Taste lässt TV-Box Plus nicht zu" });
         else ok({ r: "error", why: `${res.statusCode} ${j.error || ""}`.trim() });
       });
     });
     req.on("timeout", () => { req.destroy(); ok({ r: "error", why: "keine Antwort in 3 s" }); });
-    req.on("error", (e) => ok(e.code === "ECONNREFUSED" ? { r: "fallback" } : { r: "error", why: e.message }));
+    // 0.9.11: abgelehnt = TV-Box Plus startet gerade neu (Update/Absturz). Box-Tasten gibt es nur mit Blue TV, das Plugin ist also
+    // installiert → KEIN Rückfall auf die eigene Verbindung, sonst fragt die Box wieder „USB-Debugging zulassen?“ (Test-Labor 06.10.)
+    req.on("error", (e) => ok({ r: "error", why: e.code === "ECONNREFUSED" ? "TV-Box Plus antwortet nicht (startet gerade neu?) – bitte gleich nochmals schalten" : e.message }));
     req.end(body);
   });
 }
@@ -727,7 +731,8 @@ require("http").createServer(async (req, res) => {
     }
     if (u.pathname === "/api/adstart") { testAd("Konfigurator"); return json({ ok: true }); }
     if (u.pathname === "/api/action" && homeSw[+b.n]) {
-      const ok = (x) => (typeof x === "string" && /^(|key:\d+|(macro|act_on|act_off):[\w.\-]+)$/.test(x) ? x : "");
+      // 0.9.11: Box-Tasten nur aus der festen Liste (dieselbe, die TV-Box Plus über /taste annimmt)
+      const ok = (x) => (typeof x === "string" && /^(|key:\d+|(macro|act_on|act_off):[\w.\-]+)$/.test(x) && (!x.startsWith("key:") || BOX_KEYS[x.slice(4)]) ? x : "");
       cfg.actions[+b.n] = { on: ok(b.on), off: ok(b.off) }; saveCfg();
       log(`Aktion für „${homeSw[+b.n].name}“ gespeichert: ein = ${cfg.actions[+b.n].on || "nichts"}, aus = ${cfg.actions[+b.n].off || "nichts"}`);
       return json({ ok: true });

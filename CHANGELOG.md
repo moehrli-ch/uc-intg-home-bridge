@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.11 – 2026-10-06
+- Box keys: if TV-Box Plus is restarting (update), the bridge reports it and does not open its own connection
+  (which would make the TV ask "Allow USB debugging?" again). Own connection only with TV-Box Plus older than 0.5.55
+- Box keys outside the fixed list are rejected in the configurator and never open an own connection
+- Power-saving module 1.4 (no short "dark" flicker while the web app is open)
+- *Deutsch:* startet TV-Box Plus gerade neu, meldet die Home Bridge das, statt selbst zu verbinden (keine Frage am TV); Stromspar-Baustein 1.4
+
 ## 0.9.10 – 2026-10-06
 - Power-saving module 1.3: an open web app counts as "awake"; a HomeKit command keeps the bridge "awake" for 60 s.
   Only real commands count – a HomeKit hub (re)connecting does not
