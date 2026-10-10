@@ -120,16 +120,21 @@ function untar(buf, dest) {
 
 /**
  * Nach Update suchen und installieren.
- * @returns {Promise<{status:"current"|"installed", version:string}>} wirft mit verständlicher Meldung bei Fehlern
+ * @returns {Promise<{status:"current"|"installed"|"bad"|"skipped", version:string}>} wirft mit verständlicher Meldung bei Fehlern
  */
-async function update({ link, configDir, currentVersion, log = () => {} }) {
+async function update({ link, configDir, currentVersion, skip = "", log = () => {} }) {
   const src = await resolveSource(link);
   if (!newer(src.version, currentVersion)) return { status: "current", version: src.version };
+  // 0.9.22 (wie Spiele): Version ist zweimal nicht richtig gestartet (Loader hat sie als „bad“ markiert) → nicht immer wieder
+  // installieren (sonst beim automatischen Update alle 5 min: laden, neu starten, abstürzen). Erst eine NOCH neuere wird geholt.
+  const alt = readState(configDir);
+  if (alt && alt.state === "bad" && alt.version === src.version) return { status: "bad", version: src.version };
+  if (skip && skip === src.version) return { status: "skipped", version: src.version }; // 0.9.23: schon abgelehnt (Prüfsumme)
   log(`Update: lade ${src.version} von ${src.url}`);
   const [pkg, shaTxt] = await Promise.all([fetch(src.url), fetch(src.shaUrl, { max: 1e5 })]);
   const want = (/^[0-9a-f]{64}/i.exec(shaTxt.toString("utf8").trim()) || [])[0]?.toLowerCase();
   const got = crypto.createHash("sha256").update(pkg).digest("hex");
-  if (!want || want !== got) throw new Error("Prüfsumme stimmt nicht – Update nicht installiert");
+  if (!want || want !== got) throw Object.assign(new Error("Prüfsumme stimmt nicht – Update nicht installiert"), { version: src.version });
   const base = updatesDir(configDir);
   const tmp = path.join(base, src.version + ".tmp"), dir = path.join(base, src.version);
   fs.rmSync(tmp, { recursive: true, force: true });

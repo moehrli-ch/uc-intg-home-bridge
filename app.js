@@ -94,13 +94,15 @@ const { Service: S, Characteristic: C } = hap;
 // gelesen (/api/pub/version, ohne Schlüssel) und gemerkt; ein neues Modell gilt ab dem nächsten Start.
 const MODEL_NAMES = { UCR2: "Remote Two", UCR3: "Remote 3" };
 // Name in der Integrationsliste der Remote kommt aus driver.json („… for Remote 3“). Auf der Remote Two danach umbenennen.
+let renaming = false;
 async function renameForModel() {
-  if (cfg.remoteModel !== "UCR2" || !cfg.apiKey || cfg.renamedFor === "UCR2") return;
+  if (cfg.remoteModel !== "UCR2" || !cfg.apiKey || cfg.renamedFor === "UCR2" || renaming) return;
+  renaming = true;
   try {
     const id = `${info.driver_id}.main`, name = Object.fromEntries(Object.keys(info.name || { en: 1 }).map((l) => [l, "Home Bridge for Remote Two"]));
     await remote.renameInstance(cfg.apiKey, id, name);
     cfg.renamedFor = "UCR2"; saveCfg(); log("Integration auf der Remote umbenannt: Home Bridge for Remote Two");
-  } catch (e) { log("Integration nicht umbenannt:", e.message); }
+  } catch (e) { log("Integration nicht umbenannt:", e.message); } finally { renaming = false; }
 }
 const BRIDGE_NAME = cfg.remoteModel === "UCR2" ? "Home Bridge for Remote Two" : info.name?.en || "Home Bridge for Remote 3";
 remote.remoteInfo("").then((r) => {
@@ -551,7 +553,8 @@ function pushInfo(force = false) {
 function qrDataUrl() {
   const qr = require("qrcode-generator")(0, "M");
   qr.addData(bridge.setupURI()); qr.make();
-  return qr.createDataURL(Math.max(4, Math.round(200 / qr.getModuleCount())), 4);
+  const cell = Math.max(4, Math.round(200 / qr.getModuleCount()));
+  return qr.createDataURL(cell, cell * 4); // 0.9.21: weisse Ruhezone 4 Module (Rand in Pixeln), sonst auf dunklem Konfigurator nicht scanbar
 }
 function pinShown() { return cfg.pin.replace(/\D/g, "").replace(/^(\d{4})(\d{4})$/, "$1-$2"); } // Funktion (nicht const): wird schon weiter oben gebraucht
 // 0.9.16: Update-Stand einmal holen, Text dann je Sprache (Einrichtung zeigte „Installed: …“ nur in einer Sprache)
@@ -654,7 +657,14 @@ function authed(req) {
   return !!c && c.length === 64 && crypto.timingSafeEqual(Buffer.from(c), Buffer.from(authToken()));
 }
 const keyError = { pin: false }; // letzter Fehler beim Verbinden: PIN falsch (true) oder etwas anderes
-async function makeApiKey(pin) {
+// 0.9.23 (Test-Labor, wie Spiele 0.9.27): Einrichtung und Bridge-Seite können gleichzeitig verbinden (Doppelklick) → ein
+// gemeinsamer Ablauf; ein zweiter Aufruf wartet auf denselben Ausgang statt einen zweiten Schlüssel zu erzeugen.
+let keyRun = null;
+function makeApiKey(pin) {
+  if (!keyRun) keyRun = makeApiKeyOnce(pin).finally(() => { keyRun = null; });
+  return keyRun;
+}
+async function makeApiKeyOnce(pin) {
   keyError.pin = false;
   try {
     cfg.apiKey = await remote.createKey(pin, log); saveCfg(); targetCache.at = 0; fnCache.at = 0;
@@ -712,7 +722,7 @@ async function installUpdate() {
   updating = true;
   try {
     const r = await updater.update({ link: cfg.updateUrl, configDir: DIR, currentVersion: info.version, log });
-    if (r.status === "installed") setTimeout(restart, 5000); // Remote/Webseite bekommt zuerst „fertig“
+    if (r.status === "installed") { if (cfg.rejectedVersion) { cfg.rejectedVersion = ""; saveCfg(); } setTimeout(restart, 5000); } // Remote/Webseite bekommt zuerst „fertig“
     return r;
   } catch (e) {
     log(`Update fehlgeschlagen: ${e.message}`); // 0.9.13: steht so auch in der Diagnose (recent_errors)
@@ -721,11 +731,41 @@ async function installUpdate() {
 }
 // Laufende Update-Version nach 2 min als bewährt markieren (sonst Rückfall durch den Loader)
 if (process.env.BLUETV_UPDATE_VERSION) setTimeout(() => updater.markGood(DIR, process.env.BLUETV_UPDATE_VERSION), 120000).unref();
+// 0.9.22: automatische Updates wie Spiele/Web-App: alle 5 min beim Update-Link (GitHub-Releases oder Mac-Update-Server) nachsehen.
+// SHA-256 prüft der Updater; nie im Tiefschlaf und nicht während der Einrichtung; der Neustart wartet über restart() ebenfalls.
+// Kopplung (persist/) und Einstellungen liegen im Konfig-Ordner und bleiben. Leerer Update-Link = automatische Updates aus.
+// 0.9.23 (Test-Labor): GitHub höchstens stündlich (API ohne Anmeldung: 60 Abfragen/h je Heimnetz, mehrere Plugins teilen sie),
+// Mac-Update-Server alle 5 min. Eine Version mit falscher Prüfsumme wird gemerkt und erst bei neuem Link wieder versucht.
+let autoUpdateMsg = "", autoUpdateAt = 0;
+async function autoUpdate(force = false) {
+  if (!cfg.updateUrl || updating || strom?.zustand === "schlaf" || setupBusyUntil > Date.now()) return;
+  if (!force && /github\.com/i.test(cfg.updateUrl) && Date.now() - autoUpdateAt < 60 * 60000) return;
+  autoUpdateAt = Date.now();
+  updating = true;
+  try {
+    const r = await updater.update({ link: cfg.updateUrl, configDir: DIR, currentVersion: info.version, skip: cfg.rejectedVersion || "", log });
+    if (r.status === "skipped") return;
+    if (r.status === "bad") {
+      const m = `Update ${r.version} startete nicht (vom Loader als „kaputt“ markiert) – bleibe bei ${info.version}, bis eine neuere Version kommt`;
+      if (m !== autoUpdateMsg) log(m);
+      autoUpdateMsg = m; return;
+    }
+    autoUpdateMsg = "";
+    if (r.status === "installed") { log(`Automatisches Update: ${r.version} installiert → Neustart`); setTimeout(restart, 2000); }
+  } catch (e) {
+    if (e.version && cfg.rejectedVersion !== e.version) { cfg.rejectedVersion = e.version; saveCfg(); } // falsche Prüfsumme → gemerkt, nicht alle 5 min neu laden
+    if (e.message !== autoUpdateMsg) log("Update-Prüfung:", e.message); // gleiche Meldung nicht alle 5 min
+    autoUpdateMsg = e.message;
+  } finally { updating = false; }
+}
+setTimeout(autoUpdate, Number(process.env.HB_UPDATE_FIRST_MS) || 30000).unref();
+setInterval(autoUpdate, 5 * 60000).unref();
 
 api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
 api.on(uc.Events.SubscribeEntities, (ids) => {
   if (!ids || ids.includes(ID.info)) pushInfo(true);
   if (setupBusyUntil > Date.now()) setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 3000); // Einrichtung fertig (Issue 2)
+  renameForModel(); // 0.9.21: während der Einrichtung gibt es die Instanz noch nicht (404) → nach dem Abo nochmals
 });
 // 0.9.7: Stromsparen statt eigener EnterStandby/ExitStandby-Handler. Bei „dunkel“ nur Takte seltener; bei „schlaf“ wird
 // NICHTS getrennt – die Apple-Home-Zentrale soll die Bridge erreichen, sobald die Remote wieder läuft.
@@ -810,7 +850,7 @@ async function applyExpose(ids) {
 function applySettings(b) {
   let restartNeeded = false;
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(b.box || "") && b.box !== cfg.box) { cfg.box = b.box; try { adb?.close(); } catch { /* egal */ } adb = null; }
-  if (typeof b.updateUrl === "string") cfg.updateUrl = b.updateUrl.trim();
+  if (typeof b.updateUrl === "string" && b.updateUrl.trim() !== cfg.updateUrl) { cfg.updateUrl = b.updateUrl.trim(); autoUpdateMsg = ""; cfg.rejectedVersion = ""; setTimeout(() => autoUpdate(true), 3000); } // neuer Link → gleich nachsehen
   if (["ciao", "bonjour-hap", "avahi"].includes(b.advertiser) && b.advertiser !== cfg.advertiser) { cfg.advertiser = b.advertiser; restartNeeded = true; }
   if ((b.lang === "auto" || i18n.LANGS.includes(b.lang)) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
   if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
@@ -919,12 +959,12 @@ require("http").createServer(async (req, res) => {
     const m = process.memoryUsage();
     // 0.9.12 (Beta-Meldeweg): Modell/Firmware der Remote und die letzten Fehler mit Zeit oben, damit niemand das Protokoll lesen muss
     const remoteDev = await remote.remoteInfo(cfg.apiKey).catch(() => ({}));
-    const ERR = /fehlgeschlagen|Fehler|nicht (gesendet|verfügbar|lesbar|erzeugt)|antwortet nicht|getrennt|Plugin beendet|Abstürze|LÜCKE|AUTH_TIMEOUT|ECONN|Error/i;
+    const ERR = /fehlgeschlagen|Fehler|nicht (gesendet|verfügbar|lesbar|erzeugt)|antwortet nicht|getrennt|Plugin beendet|Abstürze|LÜCKE|AUTH_TIMEOUT|ECONN|Prüfsumme|Error/i;
     const d = {
       created: new Date().toISOString(), driver: info.driver_id, version: info.version, node: process.version, arch: process.arch,
       remote: remoteDev, // z. B. model, os (Firmware), core, api – ohne Seriennummer/Namen/Adressen
       paired_with_apple_home: paired,
-      recent_errors: logTail(2000).filter((l) => ERR.test(l)).slice(-20).map(redact),
+      recent_errors: logTail(2000).filter((l) => ERR.test(l) && !/Plugin beendet \(Code 0\b/.test(l)).slice(-20).map(redact),
       uptime_s: Math.round((Date.now() - T0) / 1000), rss_mb: +(m.rss / 1048576).toFixed(1), lang: L, paired, homeConnections: conns,
       accessories: Object.keys(bridge.bridgedAccessories).length, advertiser: cfg.advertiser, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode,
       live: live.connected, bluetvOn: BT, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, box: cfg.box ? "set" : "empty",

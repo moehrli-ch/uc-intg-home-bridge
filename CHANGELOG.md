@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.23 – 2026-10-10
+- Automatic updates from GitHub at most once per hour (GitHub allows 60 anonymous requests per hour for the whole home
+  network); the Mac update server is still checked every 5 minutes
+- A download with a wrong checksum is remembered and not downloaded again every 5 minutes (until the update link changes
+  or the update is installed by hand)
+- Double click on "Connect to the remote": only one key is created on the remote
+
+## 0.9.22 – 2026-10-10
+- **Automatic updates:** the Home Bridge checks the update link every 5 minutes and installs new versions by itself (SHA-256
+  checked, never during the setup on the remote, never in deep sleep). Pairing and settings stay. Empty update link = off
+- A version that fails to start twice is not downloaded again; the next newer version is
+
+## 0.9.21 – 2026-10-10
+- The QR code in the setup on the remote has a white border, so the camera finds it on the dark web configurator
+- Remote Two: the integration is renamed right after the setup (before, it only happened at the next plugin start)
+- A clean plugin stop no longer counts as an error in the diagnostics
+
 ## 0.9.20 – 2026-10-10
 Beta feedback (Issue 4) – thanks!
 - **Settings no longer jump back:** the configurator refilled the settings every 2 s (when no box address was set), and each

@@ -10,7 +10,7 @@ const http = require("http");
 
 const ROOT = path.join(__dirname, "..");
 // Test-Ports (nicht die echten), alle an Kind-Prozesse und den Gesamttest weitergegeben
-Object.assign(process.env, { HB_WEB_PORT: "19561", HB_HAP_PORT: "51836", UC_INTEGRATION_HTTP_PORT: "19560", MOCK_PORT: "18799", TVBOX_PORT: "19556",
+Object.assign(process.env, { HB_WEB_PORT: "19561", HB_HAP_PORT: "51836", UC_INTEGRATION_HTTP_PORT: "19560", MOCK_PORT: "18799", TVBOX_PORT: "19556", HB_UPDATE_FIRST_MS: "600000", // keine Update-Abfrage bei GitHub im Test
   ...Object.fromEntries(["HB_WEB_PORT", "HB_HAP_PORT", "UC_INTEGRATION_HTTP_PORT", "MOCK_PORT", "TVBOX_PORT"].filter((k) => process.env[k]).map((k) => [k, process.env[k]])) });
 const MOCK = `http://127.0.0.1:${process.env.MOCK_PORT}`, WEB = `http://127.0.0.1:${process.env.HB_WEB_PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

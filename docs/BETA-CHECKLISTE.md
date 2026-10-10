@@ -31,8 +31,9 @@ geklappt hat. Am Schluss meldest du das Ergebnis auf GitHub (Abschnitt **„Erge
 8. ☐ **Nur mit Swisscom blue TV (TV-Box Plus):** Bei Werbung meldet Apple Home *Werbung beginnt*, beim Pausieren
    *Blue TV Pause*. Der Schalter „Blue TV“ in der Home-App pausiert und startet die Wiedergabe. Am TV darf dabei
    **keine** Frage „USB-Debugging zulassen?“ erscheinen.
-9. ☐ **Update:** Einstellungsseite → **Einstellungen** → **Update installieren** (nur wenn eines angeboten wird). Danach
-   ist die Home Bridge weiter gekoppelt, die Geräte in der Home-App reagieren.
+9. ☐ **Update:** Neue Versionen installiert die Home Bridge von selbst (sie schaut alle 5 Minuten nach, wenn die Remote
+   wach ist). Wer nicht warten will: Einstellungsseite → **Einstellungen** → **Update installieren**. Danach ist die Home
+   Bridge weiter gekoppelt, die Geräte in der Home-App reagieren.
 10. ☐ **Ruhemodus:** Remote 15 Minuten unberührt ausserhalb des Docks liegen lassen. In der Home-App zeigen die
     Geräte dann „Antwortet nicht“ – das ist normal. Remote in die Hand nehmen → nach kurzer Zeit reagieren sie wieder.
 
@@ -66,7 +67,7 @@ PIN** of the remote (*Settings → Web configurator*).
 6. ☐ A macro runs with Siri.
 7. ☐ A home switch on a remote button switches a lamp through a Home automation.
 8. ☐ (blue TV only) *Ad starts* / *Pause starts* events; the "Blue TV" switch pauses/plays; **no** "Allow USB debugging?" on the TV.
-9. ☐ Update via the settings page keeps the pairing.
+9. ☐ New versions install automatically (checked every 5 min while the remote is awake; or settings page → Install update) and keep the pairing.
 10. ☐ Remote left untouched out of the dock for 15 min: Home app shows "No response" (normal); works again after picking it up.
 
 Never re-upload a new version (that deletes the pairing). Problems: settings page → Settings → **Diagnostics for bug

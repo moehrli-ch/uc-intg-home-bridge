@@ -37,7 +37,7 @@ const setupForm = (reconfigure) => new Promise((ok, no) => {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`);
   const tm = setTimeout(() => { ws.close(); no(new Error("kein Formular")); }, 15000);
   ws.on("open", () => ws.send(JSON.stringify({ kind: "req", id: 1, msg: "setup_driver", msg_data: { reconfigure, setup_data: {} } })));
-  ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.close(); ok(s.map((x) => x.id)); } });
+  ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.close(); ok(Object.assign(s.map((x) => x.id), { raw: s })); } });
 });
 const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
@@ -64,6 +64,8 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
   const form0 = await setupForm(true);
   check(form0.includes("qr") && form0.includes("pairHow") && form0.includes("bridgeName"), `Einrichtung vor dem Koppeln: QR-Code, Kopplungsanleitung, Bridge-Name (Issue 4)`);
+  const gif = Buffer.from((JSON.stringify(form0.raw).match(/data:image\/gif;base64,([A-Za-z0-9+/=]+)/) || [])[1] || "", "base64");
+  check(gif.length > 10 && gif.readUInt16LE(6) >= 260, `QR-Bild mit weisser Ruhezone (${gif.length > 10 ? gif.readUInt16LE(6) : 0} px, Test-Labor 0.9.20)`);
   // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
   // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
   let t0 = await startOf();
@@ -159,6 +161,16 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   await req("POST", P + "/api/settings", { updateUrl: M + "/upd/" });
   const upd = await req("POST", P + "/api/update", {});
   check(upd.ok === false, `Update mit falscher Prüfsumme wird abgelehnt (${upd.error || ""})`);
+  await sleep(4000); // neuer Update-Link → automatische Prüfung nach 3 s (0.9.22)
+  const plog = fs.readFileSync(path.join(process.argv[2], "plugin.log"), "utf8");
+  check(/Update-Prüfung: Prüfsumme/.test(plog), "automatische Update-Prüfung nach neuem Link, falsche Prüfsumme abgelehnt");
+  check(!!JSON.parse(fs.readFileSync(CFG, "utf8")).rejectedVersion, "Version mit falscher Prüfsumme gemerkt (wird nicht alle 5 min neu geladen, Regel 10)");
+  // Regel 10: Doppelklick auf „Verbinden“ → nur EIN neuer Schlüssel
+  const keys0 = (fs.readFileSync(path.join(process.argv[2], "plugin.log"), "utf8").match(/API-Schlüssel der Remote erzeugt/g) || []).length;
+  const [k1, k2] = await Promise.all([req("POST", P + "/api/apikey", { pin: "0000" }), req("POST", P + "/api/apikey", { pin: "0000" })]);
+  await sleep(500);
+  const keys1 = (fs.readFileSync(path.join(process.argv[2], "plugin.log"), "utf8").match(/API-Schlüssel der Remote erzeugt/g) || []).length;
+  check(k1.ok && k2.ok && keys1 - keys0 === 1, `Doppelklick „Verbinden“: ein Schlüssel statt zwei (${keys1 - keys0})`);
   const diag = await req("GET", P + "/api/diagnose");
   check(diag.recent_errors.some((l) => /Update fehlgeschlagen/.test(l)), "Diagnose: Update-Fehler steht in recent_errors");
   check(diag.remote?.os === "2.8.4" && diag.remote?.model_name === "Remote 3" && !/SN-SECRET|Andys Remote|UC-Remote3-ABC|10\.0\.0\.7/.test(JSON.stringify(diag)), `Diagnose: Remote ${diag.remote?.model_name} / Firmware ${diag.remote?.os}, ohne Seriennummer, Name, Adresse`);

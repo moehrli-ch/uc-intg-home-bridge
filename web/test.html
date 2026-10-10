@@ -156,6 +156,7 @@
       <label class="f"><span data-t="power"></span>
         <select id="stromsparen"><option value="normal" data-t="powerOn"></option><option value="aus" data-t="powerOff"></option></select></label>
       <label class="f"><span data-t="updLink"></span> <input id="updateUrl"></label>
+      <div class="hint" data-t="updAuto"></div>
       <label class="f"><span data-t="advertiser"></span>
         <select id="advertiser"><option value="ciao">ciao</option><option value="bonjour-hap">bonjour-hap</option><option value="avahi">avahi</option></select></label>
     </div></details>
@@ -328,9 +329,12 @@ addEventListener("beforeunload", (e) => { if (anyDirty()) { e.preventDefault(); 
 
 // ---------- Einstellungen, Kopplung, Update ----------
 
+let keyBusy = false;
 async function makeKey() {
-  const pin = $("rpin").value.trim(); if (!pin) return;
-  const r = await api("/api/apikey", { pin }); $("rpin").value = "";
+  const pin = $("rpin").value.trim(); if (!pin || keyBusy) return; // Doppelklick: nur ein Verbindungsversuch
+  keyBusy = true; const b = document.activeElement; if (b && b.tagName === "BUTTON") b.disabled = true;
+  let r; try { r = await api("/api/apikey", { pin }); } finally { keyBusy = false; if (b && b.tagName === "BUTTON") b.disabled = false; }
+  $("rpin").value = "";
   flash("keyMsg", r.ok ? t("keyOk") : t("keyFail"), !r.ok);
   if (r.restart) waitRestart(t("keyOk") + " – " + t("restarting"), true); else load(true);
 }
