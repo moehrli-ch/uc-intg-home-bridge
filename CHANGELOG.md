@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.15 – 2026-10-10
+- Fix (#1): connecting to the remote failed with `ALREADY_EXISTS` after the integration was deleted and installed again.
+  The remote lists access keys page by page; an old key on a later page was not found and not replaced. The bridge now
+  reads all pages, and if the remote still refuses, it uses a unique key name so the setup never fails because of it
+  (such a key is cleaned up the next time you connect)
+- *Deutsch:* Verbinden mit der Remote scheiterte nach Löschen und Neuinstallation mit „ALREADY_EXISTS“ – behoben (#1)
+
 ## 0.9.13 – 2026-10-10
 - Fix: the bridge no longer offers its own home switches as "functions of the remote" (since the new integration ID)
 - Tests run on their own ports (configurable), so they can run next to other services

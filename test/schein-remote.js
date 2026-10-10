@@ -19,6 +19,8 @@ const E = {
   "hue.main.lampe": { entity_type: "switch", name: { de: "Stehlampe", en: "Floor lamp" }, attributes: { state: "OFF" } },
 };
 const clients = new Set();
+// 12 fremde Schlüssel + ein alter „Home Bridge for Remote 3“ (von einer früheren, gelöschten Installation) auf Seite 2
+const keys = [...Array.from({ length: 12 }, (_, i) => ({ key_id: "f" + i, name: "Fremder Schlüssel " + i })), { key_id: "alt1", name: "Home Bridge for Remote 3" }, { key_id: "alt2", name: "Home Bridge for Remote 3 2026-10-10 15:41" }, { key_id: "f99", name: "Home Bridge for Remote 3 Fremd" }];
 let power = "NORMAL";
 // 0.9.8: Kanäle wie die echte Remote – „all“ oder entity_<typ>; power_mode_change über battery_status
 const wants = (c, ch) => c.channels && (c.channels.has("all") || c.channels.has(ch));
@@ -40,7 +42,20 @@ const srv = http.createServer((req, res) => {
       res.setHeader("Set-Cookie", "id=abc; Path=/"); return res.end("{}");
     }
     if (u.pathname === "/api/pub/logout") return res.end("{}");
-    if (u.pathname === "/api/auth/api_keys") { res.statusCode = req.method === "POST" ? 201 : 200; return res.end(req.method === "POST" ? '{"api_key":"testkey"}' : "[]"); }
+    // 0.9.14: Schlüssel wie die echte Remote – Liste seitenweise (limit, Standard 10), gleicher Name → 422 ALREADY_EXISTS
+    // (Tester-Meldung #1: der alte Schlüssel stand auf Seite 2 und wurde darum nicht gelöscht)
+    if (u.pathname === "/api/auth/api_keys" && req.method === "GET") {
+      const limit = +u.searchParams.get("limit") || 10, page = +u.searchParams.get("page") || 1;
+      return res.end(JSON.stringify(keys.slice((page - 1) * limit, page * limit)));
+    }
+    if (u.pathname === "/api/auth/api_keys" && req.method === "POST") {
+      const name = JSON.parse(b || "{}").name;
+      if (keys.some((k) => k.name === name)) { res.statusCode = 422; return res.end('{"code":"ALREADY_EXISTS","message":"Data already exists"}'); }
+      keys.push({ key_id: "k" + keys.length + "x", name, scopes: ["configuration"] }); res.statusCode = 201; return res.end('{"api_key":"testkey"}');
+    }
+    const kd = u.pathname.match(/^\/api\/auth\/api_keys\/(.+)$/);
+    if (kd && req.method === "DELETE") { const i = keys.findIndex((k) => k.key_id === decodeURIComponent(kd[1])); if (i >= 0) keys.splice(i, 1); return res.end("{}"); }
+    if (u.pathname === "/mock/keys") return res.end(JSON.stringify(keys.map((k) => k.name)));
     // 0.9.12: Modell/Firmware (Seriennummer, Name und Adresse dürfen NICHT in die Diagnose)
     if (u.pathname === "/api/pub/version") return res.end(JSON.stringify({ device_name: "Andys Remote", hostname: "UC-Remote3-ABC123", address: "10.0.0.7", api: "0.20.0", core: "0.62.1", ui: "0.70.1", os: "2.8.4", model: "UCR3" }));
     if (u.pathname === "/api/system") return res.end(JSON.stringify({ model_name: "Remote 3", model_number: "UCR3", serial_number: "SN-SECRET-42", hw_revision: "rev2" }));

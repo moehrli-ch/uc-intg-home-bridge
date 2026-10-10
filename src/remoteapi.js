@@ -39,18 +39,46 @@ const OLD_KEY_NAMES = ["Apple Home Test"]; // 0.9.3: Name vor der Umbenennung �
  * 0.2.5: wie die Remote-App (remote-app/webapp.js, auf der Remote erprobt): anmelden → alten gleichnamigen Schlüssel
  * löschen → neuen erzeugen → abmelden. So entsteht bei erneuter PIN-Eingabe kein zweiter Schlüssel.
  */
-async function createKey(pin) {
+async function createKey(pin, log) {
   let login;
   try {
     login = await request("POST", "/api/pub/login", { body: { username: "web-configurator", password: pin }, raw: true });
   } catch (e) { throw new Error("Anmeldung fehlgeschlagen – PIN richtig? (" + e.message + ")"); }
   const cookie = String([].concat(login.headers["set-cookie"] || [])[0] || "").split(";")[0];
   try {
-    const old = await request("GET", "/api/auth/api_keys", { cookie }).catch(() => []);
-    for (const k of Array.isArray(old) ? old : []) {
-      if (k.name === KEY_NAME || OLD_KEY_NAMES.includes(k.name)) await request("DELETE", `/api/auth/api_keys/${encodeURIComponent(k.key_id)}`, { cookie }).catch(() => {});
+    // 0.9.14 (Tester-Meldung #1, Remote Two 2.11): Die Liste kommt seitenweise (Standard 10). Ein alter Schlüssel von
+    // einer gelöschten Installation stand auf Seite 2, wurde nicht gelöscht → 422 ALREADY_EXISTS. Darum alle Seiten lesen.
+    // eigener Name, alte Namen und Notfall-Namen „<Name> <Datum Zeit>“ (werden so beim nächsten Verbinden mit aufgeräumt)
+    const mine = (n) => { const t = String(n || "").trim().toLowerCase(); return [KEY_NAME, ...OLD_KEY_NAMES].some((x) => t === x.toLowerCase() || /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t.slice(x.length + 1)) && t.startsWith(x.toLowerCase() + " ")); };
+    const cleanUp = async () => {
+      let found = 0;
+      for (let page = 1; page <= 20; page++) {
+        const list = await request("GET", `/api/auth/api_keys?limit=100&page=${page}`, { cookie }).catch(() => []);
+        const arr = Array.isArray(list) ? list : list?.items || list?.api_keys || [];
+        for (const k of arr) {
+          if (!mine(k.name)) continue;
+          found++;
+          await request("DELETE", `/api/auth/api_keys/${encodeURIComponent(k.key_id || k.id)}`, { cookie }).catch((e) => log?.(`Alter Zugangsschlüssel nicht gelöscht: ${e.message}`));
+        }
+        if (arr.length < 100) break;
+      }
+      return found;
+    };
+    const removed = await cleanUp();
+    if (removed) log?.(`Alter Zugangsschlüssel „${KEY_NAME}“ auf der Remote ersetzt (${removed})`);
+    const create = (name) => request("POST", "/api/auth/api_keys", { cookie, body: { name, scopes: ["configuration"] } });
+    let r;
+    try { r = await create(KEY_NAME); } catch (e) {
+      if (!/ALREADY_EXISTS|Remote-API 422/.test(e.message)) throw e;
+      // nochmals aufräumen; klappt das nicht, eindeutiger Name, damit die Einrichtung nie daran scheitert
+      await cleanUp();
+      try { r = await create(KEY_NAME); } catch (e2) {
+        if (!/ALREADY_EXISTS|Remote-API 422/.test(e2.message)) throw e2;
+        const alt = `${KEY_NAME} ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
+        log?.(`Zugangsschlüssel „${KEY_NAME}“ lässt sich nicht ersetzen – neuer Name „${alt}“`);
+        r = await create(alt);
+      }
     }
-    const r = await request("POST", "/api/auth/api_keys", { cookie, body: { name: KEY_NAME, scopes: ["configuration"] } });
     if (!r?.api_key) throw new Error("Remote hat keinen Schlüssel geliefert");
     return r.api_key;
   } finally {

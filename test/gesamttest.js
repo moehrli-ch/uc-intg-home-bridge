@@ -56,6 +56,9 @@ const setupWith = (pin) => new Promise((ok, no) => {
   let t0 = await startOf(); await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
+  const keyNames = await req("GET", M + "/mock/keys");
+  check(keyNames.filter((n) => n.startsWith("Home Bridge for Remote 3")).length === 2 && keyNames.includes("Home Bridge for Remote 3") && keyNames.includes("Home Bridge for Remote 3 Fremd") && keyNames.length === 14,
+    `alter Zugangsschlüssel von einer gelöschten Installation (Seite 2 der Liste) wird ersetzt, Notfall-Name mit Datum aufgeräumt, fremde Namen bleiben (#1)`);
   check(st.lang === (process.env.MOCK_LANG || "de_DE").slice(0, 2), `Sprache automatisch wie die Remote: ${st.lang}`);
   check(!st.functions.some((f) => f.id.startsWith("remote_home_bridge.")), "eigene Schalter der Home Bridge werden nicht als Funktion angeboten");
   check(st.functions.length >= 6, `Funktionen der Remote gelesen: ${st.functions.map((f) => f.name).join(", ")}`);

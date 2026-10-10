@@ -584,7 +584,7 @@ const keyError = { pin: false }; // letzter Fehler beim Verbinden: PIN falsch (t
 async function makeApiKey(pin) {
   keyError.pin = false;
   try {
-    cfg.apiKey = await remote.createKey(pin); saveCfg(); targetCache.at = 0; fnCache.at = 0;
+    cfg.apiKey = await remote.createKey(pin, log); saveCfg(); targetCache.at = 0; fnCache.at = 0;
     log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)");
     startLive();
     strom?.neuStarten(); // Stromsparen: jetzt auch „Display dunkel“ erkennen
