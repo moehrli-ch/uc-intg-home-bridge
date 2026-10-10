@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.16 – 2026-10-10
+- Pairing code shown everywhere in the format of the Home app (1234-5678)
+- Setup page: version line in the language of the remote (was English only)
+- *Deutsch:* Kopplungscode überall im Format der Home-App, Versionszeile der Einrichtung in der Sprache der Remote
+
 ## 0.9.15 – 2026-10-10
 - Fix (#1): connecting to the remote failed with `ALREADY_EXISTS` after the integration was deleted and installed again.
   The remote lists access keys page by page; an old key on a later page was not found and not replaced. The bridge now

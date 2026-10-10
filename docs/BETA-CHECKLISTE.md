@@ -15,9 +15,10 @@ geklappt hat. Am Schluss meldest du das Ergebnis auf GitHub (Abschnitt **„Erge
    und die Adresse des Konfigurators (`http://<IP der Remote>:9561`).
 2. ☐ **Konfigurator öffnen:** Im Browser (Computer oder Handy) die Adresse aus Punkt 1 eintippen, mit `http://` und
    `:9561`. Du siehst die Seite „Home Bridge – Konfigurator“.
-3. ☐ **Koppeln:** iPhone → Home-App → **+** → **Gerät hinzufügen** → den **QR-Code** im Konfigurator scannen →
+3. ☐ **Koppeln:** iPhone → Home-App → **+** → **Gerät hinzufügen** → den **QR-Code** im Konfigurator (Reiter **Kopplung**) scannen →
    „Trotzdem hinzufügen“ bestätigen. Danach steht im Konfigurator „Gekoppelt mit Apple Home“.
-4. ☐ **Mit der Remote verbinden:** Konfigurator → **Einstellungen** → **Verbindung zur Remote** → PIN des Web-Konfigurators eintippen →
+4. ☐ **Mit der Remote verbinden** (nur nötig, wenn dort nicht schon „Remote: verbunden ✓“ steht – z. B. weil du die PIN
+   schon bei der Einrichtung eingegeben hast): Konfigurator → **Einstellungen** → **Verbindung zur Remote** → PIN des Web-Konfigurators eintippen →
    **Mit der Remote verbinden**. Danach steht dort „Remote: verbunden ✓“.
 5. ☐ **Aktivität:** Konfigurator → **Funktionen** → eine Aktivität anhaken (z. B. „Fernsehen“) → **Speichern**.
    In der Home-App einschalten → die Aktivität startet auf der Remote. Auf der Remote ausschalten → in der Home-App
@@ -59,8 +60,8 @@ PIN** of the remote (*Settings → Web configurator*).
 
 1. ☐ Setup on the remote shows the pairing code and the configurator address (`http://<remote IP>:9561`).
 2. ☐ The configurator opens in a browser.
-3. ☐ Paired with the QR code (Home app → + → Add Accessory → Add anyway).
-4. ☐ Settings → web configurator PIN → **Connect to the remote** → "Remote: connected ✓".
+3. ☐ Paired with the QR code from the configurator tab **Pairing** (Home app → + → Add Accessory → Add anyway).
+4. ☐ Settings → web configurator PIN → **Connect to the remote** → "Remote: connected ✓" (skip if it already says connected).
 5. ☐ An activity under **Functions** turns on/off from the Home app; turning it off on the remote updates the Home app.
 6. ☐ A macro runs with Siri.
 7. ☐ A home switch on a remote button switches a lamp through a Home automation.

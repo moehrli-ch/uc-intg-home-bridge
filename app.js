@@ -464,7 +464,7 @@ function publish() {
       const http = bridge._server?.httpServer;
       http?.on?.("connection-opened", (c) => { conns++; homeTouch(`Verbindung von ${c.remoteAddress} (offen: ${conns})`, false); });
       http?.on?.("connection-closed", (c) => { conns = Math.max(0, conns - 1); log(`Apple Home: Verbindung zu ${c.remoteAddress} zu (offen: ${conns})`); });
-      log(`HomeKit-Bridge „${BRIDGE_NAME}“ läuft · ${Object.keys(bridge.bridgedAccessories).length} Geräte · Kopplungscode ${cfg.pin} · ${paired ? "bereits gekoppelt" : "noch nicht gekoppelt"} · Setup-Link ${bridge.setupURI()}`);
+      log(`HomeKit-Bridge „${BRIDGE_NAME}“ läuft · ${Object.keys(bridge.bridgedAccessories).length} Geräte · Kopplungscode ${pinShown()} · ${paired ? "bereits gekoppelt" : "noch nicht gekoppelt"} · Setup-Link ${bridge.setupURI()}`);
       pushInfo();
     }).catch((e) => log("Bridge-Start fehlgeschlagen:", e?.stack || e));
 }
@@ -488,7 +488,7 @@ if (BT) api.addAvailableEntity(new uc.Button(ID.adstart, i18n.all(i18n.NAMES, "t
   cmdHandler: async () => { testAd("Remote-Knopf"); return uc.StatusCodes.Ok; },
 }));
 api.addAvailableEntity(new uc.Sensor(ID.info, i18n.all(i18n.NAMES, "info"), {
-  attributes: { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: cfg.pin },
+  attributes: { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: pinShown() },
   deviceClass: uc.SensorDeviceClasses.Custom,
 }));
 // Test von Hand: Werbung beginnt → 30 s → Werbung vorbei
@@ -502,13 +502,30 @@ let infoText = "";
 // 0.9.5: force = immer senden – der Sensor wird erst nach dem Verbinden abonniert, sonst bliebe er leer (Test-Labor 04.10.)
 function pushInfo(force = false) {
   const st = (k) => i18n.t(i18n.SETUP, k, L);
-  const t = `${st("code")} ${cfg.pin} · ${paired ? st("paired") : st("notPaired")} · Home: ${lastFromHome}`;
+  const t = `${st("code")} ${pinShown()} · ${paired ? st("paired") : st("notPaired")} · Home: ${lastFromHome}`;
   if (t === infoText && !force) return;
   infoText = t;
   api.updateEntityAttributes(ID.info, { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: t });
 }
 
 // ---------- Einrichtung auf der Remote (schlank – alles Weitere im Konfigurator) ----------
+// 0.9.16: Kopplungscode überall im Format der Home-App (1234-5678); hap-nodejs braucht intern 123-45-678
+function pinShown() { return cfg.pin.replace(/\D/g, "").replace(/^(\d{4})(\d{4})$/, "$1-$2"); } // Funktion (nicht const): wird schon weiter oben gebraucht
+// 0.9.16: Update-Stand einmal holen, Text dann je Sprache (Einrichtung zeigte „Installed: …“ nur in einer Sprache)
+async function updateState() {
+  if (!cfg.updateUrl) return {};
+  try {
+    const src = await Promise.race([updater.resolveSource(cfg.updateUrl), new Promise((_, rej) => setTimeout(() => rej(new Error("keine Antwort")), 3000))]);
+    return { version: src.version };
+  } catch (e) { return { error: e.message }; }
+}
+function updateText(u, lang) {
+  const st = (k, v) => i18n.t(i18n.SETUP, k, lang, v);
+  const inst = st("installed", { v: info.version });
+  if (u.error) return `${inst} · ${u.error}`;
+  if (!u.version) return inst;
+  return updater.newer(u.version, info.version) ? `${inst} · ${st("available", { v: u.version })}` : `${inst} · ${st("current")}`;
+}
 async function updateInfo(lang = L) {
   const st = (k, v) => i18n.t(i18n.SETUP, k, lang, v);
   const inst = st("installed", { v: info.version });
@@ -526,13 +543,14 @@ function webUrl() {
 }
 async function setupHandler(msg) {
   if (msg instanceof uc.DriverSetupRequest) {
-    const upd = await updateInfo();
+    const u = await updateState();
+    const upd = { newer: !!u.version && updater.newer(u.version, info.version) };
     const A = (k, v) => i18n.all(i18n.SETUP, k, v);
     const per = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
-    const fields = [{ id: "updInfo", label: A("version"), field: { label: { value: per(() => upd.text) } } }];
+    const fields = [{ id: "updInfo", label: A("version"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, updateText(u, l)])) } } }];
     if (upd.newer) fields.push({ id: "installUpdate", label: A("installNow"), field: { checkbox: { value: false } } });
     fields.push(
-      { id: "code", label: A("code"), field: { label: { value: per((s) => `${cfg.pin} · ${paired ? s("paired") : s("notPaired")}`) } } },
+      { id: "code", label: A("code"), field: { label: { value: per((s) => `${pinShown()} · ${paired ? s("paired") : s("notPaired")}`) } } },
       { id: "web", label: A("web"), field: { label: { value: A("openBrowser", { url: webUrl() }) } } },
       { id: "webCode", label: per((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
       { id: "pin", label: per((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`), field: { text: { value: "" } } },
@@ -806,7 +824,7 @@ require("http").createServer(async (req, res) => {
   }
   // 0.9.0: Diagnose für Fehlermeldungen – nichts Geheimes, Adressen und Codes unkenntlich
   if (u.pathname === "/api/diagnose") {
-    const redact = (x) => String(x).replace(/\b\d{3}-\d{2}-\d{3}\b/g, "***-**-***").replace(/X-HM:\/\/\S+/g, "X-HM://***")
+    const redact = (x) => String(x).replace(/\b\d{3}-\d{2}-\d{3}\b/g, "***-**-***").replace(/\b\d{4}-\d{4}\b/g, "****-****").replace(/X-HM:\/\/\S+/g, "X-HM://***")
       .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "x.x.x.x").replace(/([0-9A-F]{2}:){5}[0-9A-F]{2}/gi, "**:**:**:**:**:**");
     const m = process.memoryUsage();
     // 0.9.12 (Beta-Meldeweg): Modell/Firmware der Remote und die letzten Fehler mit Zeit oben, damit niemand das Protokoll lesen muss

@@ -37,7 +37,9 @@ else
   cp -R assets dist/pkg/bin/ # persönlicher Box-Schlüssel – nur im privaten Test-Paket
 fi
 # Nur Laufzeit-Teile, ohne Symlinks, Typen, Karten, Doku
-rsync -a --no-links --exclude ".bin" --exclude ".package-lock.json" --exclude "*.md" --exclude "*.ts" --exclude "*.map" --exclude "test" --exclude "*.d.ts" node_modules dist/pkg/bin/
+# node_modules/ mit Schrägstrich: folgt auch einem Verweis node_modules → node_modules.nosync (Mac: iCloud lagert sonst aus)
+mkdir -p dist/pkg/bin/node_modules
+rsync -a --no-links --exclude ".bin" --exclude ".package-lock.json" --exclude "*.md" --exclude "*.ts" --exclude "*.map" --exclude "test" --exclude "*.d.ts" node_modules/ dist/pkg/bin/node_modules/
 find dist/pkg -name ".DS_Store" -delete
 find dist/pkg -type d -empty -delete # leere Ordner, die npm ci --omit=dev stehen lässt
 if [ $PUBLIC = 1 ] && [ -e dist/pkg/bin/assets/adbkey.pem ]; then echo "FEHLER: Box-Schlüssel im öffentlichen Paket!"; exit 1; fi
