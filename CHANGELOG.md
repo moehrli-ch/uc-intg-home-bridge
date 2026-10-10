@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.18 – 2026-10-10
+- Activity switches no longer drop to "off" for a few seconds while an activity starts or stops (Issue 3). Only the final
+  states ON/OFF count; in between, the switch keeps what you chose in the Home app
+- Setup on the remote: no restart while the remote is still finishing the setup (Issue 2 – "Json deserialize error" on the
+  last page). Restarts needed after connecting (language, blue TV) now wait until the remote has
+  taken over the entities after the setup (at most 60 s)
+- "Activity is already running" from the remote is no longer reported as an error
+- *Deutsch:* Aktivitätsschalter springen beim Starten nicht mehr kurz auf aus; kein Neustart mitten in der Einrichtung
+
 ## 0.9.16 – 2026-10-10
 - Pairing code shown everywhere in the format of the Home app (1234-5678)
 - Setup page: version line in the language of the remote (was English only)

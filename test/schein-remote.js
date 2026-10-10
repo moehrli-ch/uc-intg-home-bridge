@@ -71,8 +71,10 @@ const srv = http.createServer((req, res) => {
       if (!m[2]) return res.end(JSON.stringify({ entity_id: id, ...E[id] }));
       const c = JSON.parse(b || "{}").cmd_id;
       console.log("BEFEHL", id, c);
-      if (c === "switch.on" || c === "activity.on") setTimeout(() => push(id, { state: "ON" }), 300);
-      if (c === "switch.off" || c === "activity.off") setTimeout(() => push(id, { state: "OFF" }), 300);
+      // Aktivitäten wie die echte Remote: erst Zwischenzustand RUNNING, dann ON/OFF (Issue 3)
+      if (c === "activity.on" || c === "activity.off") { setTimeout(() => push(id, { state: "RUNNING" }), 100); setTimeout(() => push(id, { state: c === "activity.on" ? "ON" : "OFF" }), 900); }
+      if (c === "switch.on") setTimeout(() => push(id, { state: "ON" }), 300);
+      if (c === "switch.off") setTimeout(() => push(id, { state: "OFF" }), 300);
       return res.end("{}");
     }
     // 0.9.7: Stromsparen – Display-Modus der Remote (NORMAL / IDLE / LOW_POWER / SUSPEND)

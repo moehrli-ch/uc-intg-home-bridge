@@ -189,6 +189,17 @@ cfg.homeSwitches.forEach(({ n, name: wanted }) => {
   homeSw[n] = { name, sv };
 });
 
+// 0.9.17 (Issue 3): Aktivitäten melden beim Starten/Beenden einen Zwischenzustand (z. B. RUNNING). Der galt bisher als „aus“
+// → der Schalter in Apple Home sprang kurz auf aus und wieder an. Jetzt zählen nur ON/OFF; dazwischen gilt das Ziel des letzten
+// Befehls aus Apple Home (max. 2 min), sonst der letzte feste Zustand.
+const finalState = {}, wanted = {};
+function onOff(id, st) {
+  if (st === "ON" || st === "OFF") { finalState[id] = st === "ON"; delete wanted[id]; return finalState[id]; }
+  if (wanted[id] && wanted[id].until > Date.now()) return wanted[id].on;
+  return null; // Zwischenzustand ohne eigenen Befehl → nichts ändern
+}
+const shownOn = (id) => { const v = onOff(id, live.get(id)?.state); return v === null ? !!finalState[id] : v; };
+
 // ---------- 0.3.0: Funktionen der Remote (Schalter/Aktivitäten mit Zustand; Knöpfe, Makros, Guide als Taster) ----------
 const STATEFUL = new Set(["switch", "activity"]);
 const CMD = { switch: ["switch.on", "switch.off"], activity: ["activity.on", "activity.off"], button: ["button.push"], macro: ["macro.run"] };
@@ -205,11 +216,12 @@ for (const f of cfg.expose) {
   const stateful = STATEFUL.has(f.kind);
   const sv = accessory(name, "fn:" + f.id).addService(S.Switch, name);
   sv.getCharacteristic(C.On)
-    .onGet(() => (stateful ? live.get(f.entity)?.state === "ON" : false))
+    .onGet(() => (stateful ? shownOn(f.entity) : false))
     .onSet(async (v) => {
       state.homeSets++;
       if (!stateful && !v) return;
       homeTouch(`${name} → ${stateful ? (v ? "an" : "aus") : "gedrückt"}`);
+      if (stateful) wanted[f.entity] = { on: !!v, until: Date.now() + 120000 };
       const cmd = f.kind === "cmd" ? f.cmd : stateful ? CMD[f.kind][v ? 0 : 1] : CMD[f.kind]?.[0];
       if (cmd) await remoteCmd(f.entity, cmd, name);
       if (!stateful) setTimeout(() => sv.updateCharacteristic(C.On, false), 1000); // Taster
@@ -222,7 +234,11 @@ async function remoteCmd(entity, cmd, why) {
   if (!cfg.apiKey) { log(`${why}: kein API-Schlüssel – Konfigurator → Einstellungen → Remote-PIN`); return false; }
   const t = Date.now();
   try { await remote.command(cfg.apiKey, entity, cmd); log(`Remote: ${cmd} ${entity} (${why}, ${Date.now() - t} ms)`); return true; }
-  catch (e) { log(`Remote: ${cmd} ${entity} fehlgeschlagen: ${e.message}`); return false; }
+  catch (e) {
+    // 0.9.17: Aktivität läuft gerade an/ab (z. B. Schalter „folgt Aktivität“ + eigene Aktion schicken denselben Befehl) – kein Fehler
+    if (/Remote-API 409/.test(e.message) && /already running/i.test(e.message)) { log(`Remote: ${cmd} ${entity} – Aktivität läuft gerade, Befehl übersprungen`); return true; }
+    log(`Remote: ${cmd} ${entity} fehlgeschlagen: ${e.message}`); return false;
+  }
 }
 
 // ---------- Box (0.1.1): eigene ADB-Verbindung wie Blue TV, gleicher Schlüssel → keine Rückfrage am TV ----------
@@ -356,7 +372,8 @@ setInterval(() => {
   if (!awake()) return; // Display dunkel: nur Abgleich, die Live-Meldungen kommen trotzdem sofort
   for (const [n, id] of Object.entries(cfg.links)) {
     const a = live.get(id);
-    if (a && homeSw[n] && (linkHold[n] || 0) <= Date.now() && state.home[n] !== (a.state === "ON")) onActivity(n, id, a.state === "ON");
+    if (!a || !homeSw[n] || (linkHold[n] || 0) > Date.now() || (a.state !== "ON" && a.state !== "OFF")) continue; // Zwischenzustand: warten
+    if (state.home[n] !== (a.state === "ON")) onActivity(n, id, a.state === "ON");
   }
 }, 10000).unref();
 
@@ -427,8 +444,11 @@ function evalBluetv(a) {
 }
 live.on("change", (id, attrs) => {
   if (BT && id === cfg.bluetvEntity) evalBluetv(attrs);
-  for (const x of Object.values(btFn)) if (x.f.entity === id && STATEFUL.has(x.f.kind) && "state" in attrs) x.sv.updateCharacteristic(C.On, attrs.state === "ON");
-  for (const [n, aid] of Object.entries(cfg.links)) if (aid === id && homeSw[n] && attrs.state) onActivity(n, id, attrs.state === "ON");
+  if (!("state" in attrs)) return;
+  const on = onOff(id, attrs.state); // null = Zwischenzustand → Schalter bleiben, wie sie sind
+  if (on === null) return;
+  for (const x of Object.values(btFn)) if (x.f.entity === id && STATEFUL.has(x.f.kind)) x.sv.updateCharacteristic(C.On, on);
+  for (const [n, aid] of Object.entries(cfg.links)) if (aid === id && homeSw[n]) onActivity(n, id, on);
 });
 // 0.9.3: Sprache der Remote lesen; ändert sie sich und ist „automatisch“ eingestellt → Neustart (Namen in Apple Home)
 async function syncRemoteLang() {
@@ -561,6 +581,9 @@ async function setupHandler(msg) {
   }
   if (!(msg instanceof uc.UserDataResponse)) return new uc.SetupError("OTHER");
   const v = msg.inputValues || {};
+  // Neustarts aufschieben, bis die Remote nach der Einrichtung die Entities abonniert hat (dann noch 3 s), höchstens 60 s.
+  // Feste 8 s reichten nicht immer: wer die Entity-Auswahl genau dann bestätigt, fiel in den Neustart (Test-Labor 10.10.)
+  setupBusyUntil = Date.now() + 60000;
   // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.); leere PIN bleibt erlaubt (später im Konfigurator)
   if (String(v.pin || "").trim() && (await makeApiKey(String(v.pin).trim())) === false) {
     return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
@@ -627,7 +650,16 @@ function resetPairing() {
 
 // ---------- Selbst-Update (0.2.0, wie Blue TV) ----------
 let updating = false;
+// 0.9.17 (Issue 2): Während die Remote auf das Ergebnis der Einrichtung wartet, nicht neu starten. Vorher löste das Verbinden
+// (Sprache der Remote erkannt / Blue TV gefunden) nach 1,5–3 s einen Neustart aus – mitten in der Einrichtung. Die Remote zeigte
+// dann „Json deserialize error“, und die Einrichtung schloss erst nach dem Neustart ab.
+let setupBusyUntil = 0, restartWaiting = false;
 async function restart() {
+  const wait = setupBusyUntil - Date.now();
+  if (wait > 0) { // jede Sekunde neu prüfen – das Abonnieren der Entities kann die Wartezeit verkürzen
+    if (!restartWaiting) log(`Neustart nach der Einrichtung (spätestens in ${Math.ceil(wait / 1000)} s)`);
+    restartWaiting = true; setTimeout(restart, Math.min(wait, 1000) + 50); return;
+  }
   live.stop();
   try { await bridge.unpublish(); } catch { /* egal */ }
   process.exit(RESTART_CODE); // Überwachung startet sofort neu (Loader nimmt die neueste Version)
@@ -648,7 +680,10 @@ async function installUpdate() {
 if (process.env.BLUETV_UPDATE_VERSION) setTimeout(() => updater.markGood(DIR, process.env.BLUETV_UPDATE_VERSION), 120000).unref();
 
 api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
-api.on(uc.Events.SubscribeEntities, (ids) => { if (!ids || ids.includes(ID.info)) pushInfo(true); });
+api.on(uc.Events.SubscribeEntities, (ids) => {
+  if (!ids || ids.includes(ID.info)) pushInfo(true);
+  if (setupBusyUntil > Date.now()) setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 3000); // Einrichtung fertig (Issue 2)
+});
 // 0.9.7: Stromsparen statt eigener EnterStandby/ExitStandby-Handler. Bei „dunkel“ nur Takte seltener; bei „schlaf“ wird
 // NICHTS getrennt – die Apple-Home-Zentrale soll die Bridge erreichen, sobald die Remote wieder läuft.
 strom = stromsparen({

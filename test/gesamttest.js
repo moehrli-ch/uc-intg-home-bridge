@@ -31,11 +31,12 @@ const waitUp = async (before) => {
 let fails = 0;
 const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok) fails++; };
 // Einrichtung wie die Remote (WebSocket 9560): Formular holen, PIN eintragen → Ergebnis-Zustand (OK/ERROR + Fehler)
-const setupWith = (pin) => new Promise((ok, no) => {
+const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
   const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1;
   const send = (msg, data) => ws.send(JSON.stringify({ kind: "req", id: id++, msg, msg_data: data }));
-  const done = (r) => { clearTimeout(tm); ws.close(); ok(r); };
+  // subscribe: wie die Remote nach der Einrichtung die Entities abonnieren (gibt den aufgeschobenen Neustart frei)
+  const done = (r) => { clearTimeout(tm); if (subscribe && r.state === "OK") { send("subscribe_events", { entity_ids: ["applehome_info"] }); setTimeout(() => { ws.close(); ok(r); }, 300); } else { ws.close(); ok(r); } };
   const tm = setTimeout(() => { ws.close(); no(new Error("Einrichtung antwortet nicht")); }, 15000);
   ws.on("open", () => send("setup_driver", { reconfigure: true, setup_data: {} }));
   ws.on("message", (m) => {
@@ -53,7 +54,15 @@ const setupWith = (pin) => new Promise((ok, no) => {
   const bad = await setupWith("9999");
   check(bad.state === "ERROR" && bad.error === "AUTHORIZATION_ERROR", `Einrichtung mit falscher PIN → Fehler auf der Remote (${bad.state} ${bad.error || ""})`);
   check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
-  let t0 = await startOf(); await req("POST", P + "/api/apikey", { pin: "0000" }); await waitUp(t0);
+  // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
+  // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
+  let t0 = await startOf();
+  const good = await setupWith("0000");
+  await sleep(4000); // Entity-Auswahl auf der Remote dauert – so lange darf kein Neustart kommen
+  const stillSame = Math.abs((await startOf()) - t0) < 1500;
+  await setupWith("", true); // Remote abonniert die Entities → Neustart nach 3 s
+  check(good.state === "OK" && stillSame, `Einrichtung mit PIN schliesst ab, bevor das Plugin neu startet (Issue 2) [${good.state}]`);
+  await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
   const keyNames = await req("GET", M + "/mock/keys");
@@ -94,7 +103,8 @@ const setupWith = (pin) => new Promise((ok, no) => {
   await req("GET", M + "/mock/power?mode=IDLE"); await sleep(800);
   let en = await req("GET", P + "/energie.json");
   check(en.zustand === "dunkel" && en.live_meldungen && !en.getrennt, `Display dunkel → Zustand ${en.zustand}, nichts getrennt`);
-  ev = []; await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: true }); await sleep(900);
+  ev = []; await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: true }); await sleep(1500);
+  check(!ev.includes("Blu-ray=0"), `Aktivität startet (RUNNING → ON): Schalter springt nicht kurz auf aus (Issue 3) [${ev.filter((x) => x.startsWith("Blu-ray")).join(" ")}]`);
   en = await req("GET", P + "/energie.json");
   check(ev.some((x) => x === "Blu-ray=1") && en.zustand === "wach", `bei dunklem Display: Apple Home schaltet (Blu-ray an) und gilt 60 s als „wach“ (${en.zustand})`);
   await req("GET", M + "/mock/power?mode=NORMAL"); await sleep(500);
