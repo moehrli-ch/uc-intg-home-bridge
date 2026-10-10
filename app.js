@@ -35,7 +35,10 @@ const { RESTART_CODE } = require("./src/supervisor");
 const info = JSON.parse(fs.readFileSync(path.join(__dirname, "driver.json"), "utf8"));
 const DIR = process.env.UC_CONFIG_HOME || process.env.HOME || __dirname;
 const T0 = Date.now();
-const WEB_PORT = 9561;
+// 0.9.12: Ports per Umgebungsvariable einstellbar (Tests parallel zu anderen Diensten); auf der Remote immer die Standardwerte
+const WEB_PORT = +process.env.HB_WEB_PORT || 9561;
+const HAP_PORT = +process.env.HB_HAP_PORT || 51826;
+const TVBOX_PORT = +process.env.TVBOX_PORT || 9556; // TV-Box Plus: /now, /info, /taste
 
 // ---------- Protokoll (Datei im Konfig-Ordner, übersteht Neustarts) ----------
 const LOGFILE = path.join(DIR, "applehome.log");
@@ -233,7 +236,7 @@ let adb = null;
 // 0.9.0: Box-Adresse vom Blue-TV-Plugin (Port 9556; Beta 9558 gibt es seit 04.10. nicht mehr) – dann muss niemand eine IP eintragen
 async function boxHost() {
   if (cfg.box) return cfg.box;
-  for (const port of [9556]) {
+  for (const port of [TVBOX_PORT]) {
     try {
       const j = await new Promise((ok, no) => require("http").get(`http://127.0.0.1:${port}/info`, { timeout: 2000 }, (r) => {
         let t = ""; r.on("data", (c) => (t += c)); r.on("end", () => { try { ok(JSON.parse(t)); } catch (e) { no(e); } });
@@ -248,7 +251,7 @@ async function boxHost() {
 function tvboxKey(code) {
   return new Promise((ok) => {
     const body = JSON.stringify({ code });
-    const req = require("http").request({ host: "127.0.0.1", port: 9556, path: "/taste", method: "POST", timeout: 3000,
+    const req = require("http").request({ host: "127.0.0.1", port: TVBOX_PORT, path: "/taste", method: "POST", timeout: 3000,
       headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) } }, (res) => {
       let t = ""; res.on("data", (c) => (t += c));
       res.on("end", () => {
@@ -361,7 +364,7 @@ setInterval(() => {
 const bt = { st: "", line: "", stable: "", ad: false, forced: false, adTimer: null, stTimer: null, title: null, film: false, kind: null };
 // Sendungsart nur beim Sendungswechsel fragen (Katalog antwortet nach ein paar Sekunden) – kein Dauer-Abfragen (Akku)
 let nowTimers = [];
-function bluetvNowPort() { return 9556; } // 0.9.4: nur noch Hauptversion (TV-Box Plus), Beta 9558 entfernt
+function bluetvNowPort() { return TVBOX_PORT; } // 0.9.4: nur noch Hauptversion (TV-Box Plus), Beta 9558 entfernt
 function fetchNow() {
   strom?.zaehle("abfragen");
   return new Promise((ok) => {
@@ -455,7 +458,7 @@ bridge.on("identify", (p, cb) => { log("Apple Home: Identifizieren", p ? "(gekop
 
 let conns = 0;
 function publish() {
-  bridge.publish({ username: cfg.username, pincode: cfg.pin, port: 51826, category: hap.Categories.BRIDGE, advertiser: cfg.advertiser })
+  bridge.publish({ username: cfg.username, pincode: cfg.pin, port: HAP_PORT, category: hap.Categories.BRIDGE, advertiser: cfg.advertiser })
     .then(() => {
       paired = bridge._accessoryInfo?.paired?.() ?? false;
       const http = bridge._server?.httpServer;
@@ -618,6 +621,9 @@ async function installUpdate() {
     const r = await updater.update({ link: cfg.updateUrl, configDir: DIR, currentVersion: info.version, log });
     if (r.status === "installed") setTimeout(restart, 5000); // Remote/Webseite bekommt zuerst „fertig“
     return r;
+  } catch (e) {
+    log(`Update fehlgeschlagen: ${e.message}`); // 0.9.13: steht so auch in der Diagnose (recent_errors)
+    throw e;
   } finally { updating = false; }
 }
 // Laufende Update-Version nach 2 min als bewährt markieren (sonst Rückfall durch den Loader)
@@ -803,8 +809,14 @@ require("http").createServer(async (req, res) => {
     const redact = (x) => String(x).replace(/\b\d{3}-\d{2}-\d{3}\b/g, "***-**-***").replace(/X-HM:\/\/\S+/g, "X-HM://***")
       .replace(/\b\d{1,3}(\.\d{1,3}){3}\b/g, "x.x.x.x").replace(/([0-9A-F]{2}:){5}[0-9A-F]{2}/gi, "**:**:**:**:**:**");
     const m = process.memoryUsage();
+    // 0.9.12 (Beta-Meldeweg): Modell/Firmware der Remote und die letzten Fehler mit Zeit oben, damit niemand das Protokoll lesen muss
+    const remoteDev = await remote.remoteInfo(cfg.apiKey).catch(() => ({}));
+    const ERR = /fehlgeschlagen|Fehler|nicht (gesendet|verfügbar|lesbar|erzeugt)|antwortet nicht|getrennt|Plugin beendet|Abstürze|LÜCKE|AUTH_TIMEOUT|ECONN|Error/i;
     const d = {
       created: new Date().toISOString(), driver: info.driver_id, version: info.version, node: process.version, arch: process.arch,
+      remote: remoteDev, // z. B. model, os (Firmware), core, api – ohne Seriennummer/Namen/Adressen
+      paired_with_apple_home: paired,
+      recent_errors: logTail(2000).filter((l) => ERR.test(l)).slice(-20).map(redact),
       uptime_s: Math.round((Date.now() - T0) / 1000), rss_mb: +(m.rss / 1048576).toFixed(1), lang: L, paired, homeConnections: conns,
       accessories: Object.keys(bridge.bridgedAccessories).length, advertiser: cfg.advertiser, apiKey: !!cfg.apiKey, webCode: !!cfg.webCode,
       live: live.connected, bluetvOn: BT, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, box: cfg.box ? "set" : "empty",

@@ -1,0 +1,32 @@
+name: "💡 Idee / Idea"
+description: "Vorschlag für eine neue Funktion – Suggest a new feature"
+labels: ["idee"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Deine Idee / Your idea"
+      description: "Was soll die Home Bridge können? / What should the Home Bridge do?"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Wofür brauchst du das? / What would you use it for?"
+      description: "Ein Beispiel aus deinem Alltag hilft / an everyday example helps"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version der Home Bridge / Home Bridge version"
+      placeholder: "z. B. / e.g. 0.9.11"
+    validations:
+      required: false
+  - type: dropdown
+    id: remote
+    attributes:
+      label: "Remote"
+      options: ["Remote 3", "Remote Two"]
+    validations:
+      required: false

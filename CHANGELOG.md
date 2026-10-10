@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.13 – 2026-10-10
+- Fix: the bridge no longer offers its own home switches as "functions of the remote" (since the new integration ID)
+- Tests run on their own ports (configurable), so they can run next to other services
+- Bug reports: issue forms 🐞 Bug / 💡 Idea / ✅ Beta feedback (German/English), beta checklist docs/BETA-CHECKLISTE.md,
+  section "Report a problem" in the README
+- Diagnostics file: remote model and firmware (no serial number, name or address), pairing state and the last errors with time
+  (also failed updates, crashes and lost connections)
+- *Deutsch:* Die eigenen Home-Schalter erscheinen nicht mehr in der Funktionsliste; Tests auf eigenen Ports; Meldeformulare,
+  Beta-Checkliste, Diagnose mit Remote-Modell, Firmware und letzten Fehlern
+
 ## 0.9.11 – 2026-10-06
 - Box keys: if TV-Box Plus is restarting (update), the bridge reports it and does not open its own connection
   (which would make the TV ask "Allow USB debugging?" again). Own connection only with TV-Box Plus older than 0.5.55

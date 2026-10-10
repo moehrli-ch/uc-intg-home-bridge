@@ -1,0 +1,57 @@
+name: "✅ Beta-Rückmeldung / Beta feedback"
+description: "Alles ok oder dein Eindruck – Everything fine, or your impression"
+labels: ["beta-feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Die Checkliste findest du in [docs/BETA-CHECKLISTE.md](https://github.com/moehrli-ch/uc-intg-home-bridge/blob/main/docs/BETA-CHECKLISTE.md).
+        *The checklist is in docs/BETA-CHECKLISTE.md.*
+  - type: input
+    id: version
+    attributes:
+      label: "Version der Home Bridge / Home Bridge version"
+      placeholder: "z. B. / e.g. 0.9.11"
+    validations:
+      required: true
+  - type: dropdown
+    id: remote
+    attributes:
+      label: "Remote"
+      options: ["Remote 3", "Remote Two"]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware der Remote / Remote firmware"
+      placeholder: "z. B. / e.g. 2.8.4"
+    validations:
+      required: true
+  - type: input
+    id: apple
+    attributes:
+      label: "iPhone (iOS) und Steuerzentrale / iPhone (iOS) and home hub"
+      placeholder: "z. B. / e.g. iOS 26.1, HomePod mini"
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: "Was hat funktioniert? / What worked?"
+      options:
+        - label: "Installiert, Einrichtung zeigt Code und Konfigurator-Adresse / Installed, setup shows code and configurator address"
+        - label: "Mit dem QR-Code gekoppelt / Paired with the QR code"
+        - label: "Mit der Remote verbunden (PIN des Web-Konfigurators) / Connected to the remote (web configurator PIN)"
+        - label: "Aktivität in Apple Home ein/aus, Zustand stimmt / Activity on/off in Apple Home, state follows"
+        - label: "Makro über Apple Home / Siri / Macro via Apple Home / Siri"
+        - label: "Home-Schalter auf einer Remote-Taste schaltet über eine Automation / Home switch on a remote button runs an automation"
+        - label: "(blue TV) Werbung beginnt / Pause → Ereignis in Apple Home / Ad starts / Pause → event in Apple Home"
+        - label: "Update über den Konfigurator, Kopplung bleibt / Update via configurator, pairing kept"
+  - type: textarea
+    id: impression
+    attributes:
+      label: "Dein Eindruck / Your impression"
+      description: "Was war unklar? Was gefällt dir? / What was unclear? What do you like?"
+    validations:
+      required: false

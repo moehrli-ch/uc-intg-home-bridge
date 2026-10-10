@@ -99,7 +99,7 @@ function entity(key, id) {
 /**
  * 0.3.0: Alle Funktionen der Remote, die Apple Home bekommen kann (für alle Nutzer, nicht nur Blue TV):
  * Schalter (an/aus mit Zustand), Knöpfe, Aktivitäten (an/aus mit Zustand), Makros und TV-Guide von Anzeigen mit Guide.
- * Eigene Entities (applehome_test) nicht. Dazu die Blue-TV-Anzeigen (Player) und ob Blue TV installiert ist.
+ * Eigene Entities nicht (0.9.12: auch remote_home_bridge – sonst bot sich die Bridge ihre eigenen Schalter an). Dazu die Blue-TV-Anzeigen (Player) und ob Blue TV installiert ist.
  * → { functions: [{ id, kind: "switch"|"button"|"activity"|"macro"|"cmd", entity, cmd?, name, intg, group }],
  *     players: [{ id, name }], bluetv: bool }
  */
@@ -117,7 +117,7 @@ async function remoteFunctions(key, lang = "de") {
   let bluetv = false;
   for (const e of ents) {
     const intg = e.integration_id || String(e.entity_id).split(".").slice(0, 2).join(".");
-    if (intg.startsWith("applehome_test")) continue;
+    if (/^(applehome_test|applehome_bridge|remote_home_bridge)\b/.test(intg)) continue;
     const isBluetv = intg.startsWith("bluetv_swisscom");
     if (isBluetv) bluetv = true;
     const name = typeof e.name === "string" ? { de: e.name, en: e.name } : e.name || {};
@@ -143,9 +143,21 @@ function localization(key) {
   return request("GET", "/api/cfg/localization", { auth: "Bearer " + key, ms: 3000 });
 }
 
+/**
+ * 0.9.12: Modell und Firmware der Remote für die Diagnose. Nur ausgewählte Felder – keine Seriennummer, kein Gerätename,
+ * keine Adressen. /api/pub/version geht ohne Schlüssel, /api/system nur mit.
+ */
+async function remoteInfo(key) {
+  const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o && o[k] != null && typeof o[k] !== "object").map((k) => [k, o[k]]));
+  const out = {};
+  try { Object.assign(out, pick(await request("GET", "/api/pub/version", { ms: 2500 }), ["model", "os", "core", "api", "ui"])); } catch { /* egal */ }
+  if (key) try { Object.assign(out, pick(await request("GET", "/api/system", { auth: "Bearer " + key, ms: 2500 }), ["model_name", "model_number", "hw_revision"])); } catch { /* egal */ }
+  return out;
+}
+
 /** Befehl an eine Entity der Remote, z. B. macro.run, activity.on, activity.off */
 function command(key, entityId, cmdId, params) {
   return request("PUT", `/api/entities/${encodeURIComponent(entityId)}/command`, { auth: "Bearer " + key, body: { cmd_id: cmdId, ...(params ? { params } : {}) } });
 }
 
-module.exports = { createKey, targets, activityStates, entity, remoteFunctions, localization, command, nameOf };
+module.exports = { createKey, targets, activityStates, entity, remoteFunctions, localization, remoteInfo, command, nameOf };

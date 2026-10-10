@@ -15,6 +15,7 @@ const E = {
   "uc.main.bluray": { entity_type: "activity", name: { de: "Blu-ray", en: "Blu-ray" }, attributes: { state: "OFF" } },
   "uc.main.ohnename": { entity_type: "activity", name: {}, attributes: { state: "OFF" } }, // 0.9.4: Remote ohne Namen (Test-Labor)
   "uc.main.kino": { entity_type: "macro", name: { de_DE: "Kino", en: "Cinema" }, attributes: {} },
+  "remote_home_bridge.main.applehome_home1": { entity_type: "switch", name: { de: "Home 1" }, attributes: { state: "OFF" } }, // 0.9.12: eigene Entity
   "hue.main.lampe": { entity_type: "switch", name: { de: "Stehlampe", en: "Floor lamp" }, attributes: { state: "OFF" } },
 };
 const clients = new Set();
@@ -40,6 +41,9 @@ const srv = http.createServer((req, res) => {
     }
     if (u.pathname === "/api/pub/logout") return res.end("{}");
     if (u.pathname === "/api/auth/api_keys") { res.statusCode = req.method === "POST" ? 201 : 200; return res.end(req.method === "POST" ? '{"api_key":"testkey"}' : "[]"); }
+    // 0.9.12: Modell/Firmware (Seriennummer, Name und Adresse dürfen NICHT in die Diagnose)
+    if (u.pathname === "/api/pub/version") return res.end(JSON.stringify({ device_name: "Andys Remote", hostname: "UC-Remote3-ABC123", address: "10.0.0.7", api: "0.20.0", core: "0.62.1", ui: "0.70.1", os: "2.8.4", model: "UCR3" }));
+    if (u.pathname === "/api/system") return res.end(JSON.stringify({ model_name: "Remote 3", model_number: "UCR3", serial_number: "SN-SECRET-42", hw_revision: "rev2" }));
     if (u.pathname === "/api/cfg/localization") return res.end(JSON.stringify({ language_code: process.env.MOCK_LANG || "de_DE", country_code: "CH" }));
     if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "bluetv_swisscom.main", name: { de: "Swisscom Blue TV" } }, { integration_id: "bluetv_swisscom_beta.main", name: { de: "Swisscom Blue TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));
     if (u.pathname === "/api/entities") return res.end(JSON.stringify(+u.searchParams.get("page") > 1 ? [] : list(() => true)));
@@ -64,6 +68,10 @@ const srv = http.createServer((req, res) => {
       for (const c of clients) if (wants(c, "battery_status")) c.send(m);
       return res.end("{}");
     }
+    // 0.9.13: Update-Quelle mit FALSCHER Prüfsumme (Diagnose muss den Fehler zeigen)
+    if (u.pathname === "/upd/latest.json") return res.end(JSON.stringify({ version: "9.9.9", file: "remote_home_bridge-v9.9.9-aarch64.tar.gz" }));
+    if (u.pathname === "/upd/remote_home_bridge-v9.9.9-aarch64.tar.gz") { res.setHeader("Content-Type", "application/gzip"); return res.end(Buffer.from("kein echtes Paket")); }
+    if (u.pathname === "/upd/remote_home_bridge-v9.9.9-aarch64.tar.gz.sha256") { res.setHeader("Content-Type", "text/plain"); return res.end("0".repeat(64) + "  remote_home_bridge-v9.9.9-aarch64.tar.gz\n"); }
     if (u.pathname === "/mock/subs") return res.end(JSON.stringify(subs));
     if (u.pathname === "/mock/tasten") return res.end(JSON.stringify(tasten));
     if (u.pathname === "/mock/push") { push(u.searchParams.get("id"), JSON.parse(u.searchParams.get("a"))); return res.end("{}"); }
@@ -77,7 +85,8 @@ new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) =>
     try { const j = JSON.parse(d); if (j.msg === "subscribe_events") { ws.channels = new Set(j.msg_data?.channels || []); subs.push([...ws.channels]); } } catch { /* egal */ }
   });
 });
-srv.listen(8799, () => console.log("Schein-Remote auf Port 8799"));
+const MOCK_PORT = +process.env.MOCK_PORT || 8799, TVBOX_PORT = +process.env.TVBOX_PORT || 9556;
+srv.listen(MOCK_PORT, () => console.log("Schein-Remote auf Port " + MOCK_PORT));
 // Blue-TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)
 const tasten = []; // 0.9.9: über /taste gesendete Box-Tasten (TV-Box Plus ab 0.5.55)
 http.createServer((req, res) => {
@@ -88,4 +97,4 @@ http.createServer((req, res) => {
   const a = E["bluetv_swisscom.main.bluetv"].attributes;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify({ active: true, title: a.media_title || "", playing: a.state === "PLAYING", film: !!a._film, kind: a._film ? "film" : "news", genre: a._film ? ["100.109"] : ["700.701"] }));
-}).listen(9556, () => console.log("Schein-Blue-TV /now auf Port 9556"));
+}).listen(TVBOX_PORT, () => console.log("Schein-TV-Box (/now, /taste) auf Port " + TVBOX_PORT));

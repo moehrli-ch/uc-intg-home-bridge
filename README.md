@@ -78,19 +78,10 @@ Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI
 - Plain `http` in the local network. No data leaves your home network; nothing is sent automatically – also not the
   diagnostics file.
 
-## Beta test checklist (5–10 minutes)
+## Beta test
 
-Please tick and add your results to an issue:
-
-- [ ] Installed, setup shows code and configurator address
-- [ ] Paired with the QR code
-- [ ] API key created with the PIN
-- [ ] An activity in Apple Home turns on/off, state follows the remote
-- [ ] A macro runs from Apple Home / Siri
-- [ ] Home switch on a remote button switches a lamp via an automation
-- [ ] (blue TV) *Ad starts* / *Pause starts* fire, sensors change
-- [ ] Update via configurator, pairing still there
-- [ ] Remote out of the dock for 15 min: does Apple Home still respond? (yes/no)
+Please go through the **[beta checklist](docs/BETA-CHECKLISTE.md)** (about 10 minutes, German and English) and
+report the result with the form **✅ Beta feedback** under [Issues → New issue](../../issues/new/choose).
 
 ## Support / Feedback
 
@@ -99,10 +90,16 @@ Please tick and add your results to an issue:
 - Discord: follows
 - Enjoying the plugin? A coffee is always appreciated: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
 
-## Bug reports
+## Report a problem
 
-[Open an issue](../../issues/new/choose) and attach the **diagnostics file**: configurator → Settings →
-*Diagnostics for bug report*. It contains no pairing data, no codes, no PIN, no API key and no IP addresses.
+1. Get the **diagnostics file**: open the configurator (`http://<IP of your remote>:9561` – it is the same address you use for
+   the web configurator of the remote, with `:9561` added; the Home Bridge setup on the remote also shows it) → **Settings** →
+   **Diagnostics for bug report**. A file `home-bridge-diagnose-<date>.json` is downloaded. It contains no pairing
+   data, no codes, no PIN, no keys and no IP addresses.
+2. On GitHub: **[Issues → New issue](../../issues/new/choose)** → **🐞 Bug** → fill in the form (version, remote,
+   firmware, iPhone/home hub, what you did, what you expected, what happened, how often) → drag the diagnostics file
+   into the form → **Submit**.
+3. Ideas: form **💡 Idea**. Questions: [forum](https://unfolded.community/t/6349).
 
 ## Development
 
@@ -145,5 +142,11 @@ Gefällt dir das Plugin? Über einen Kaffee freue ich mich: [ko-fi.com/moehrli](
 **Für Entwickler:** Aufbau, Bauen, Tests und automatischer Bau in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) (Englisch).
 
 
-**Fehler melden:** [Issue eröffnen](../../issues/new/choose) und die Diagnose-Datei anhängen (Konfigurator →
-Einstellungen → *Diagnose für Fehlermeldung*; enthält keine Kopplungsdaten, Codes, PIN, Schlüssel oder IP-Adressen).
+**Problem melden:**
+1. **Diagnose-Datei holen:** Konfigurator öffnen (`http://<IP der Remote>:9561` – das ist dieselbe Adresse wie beim
+   Web-Konfigurator der Remote, nur mit `:9561` dahinter; die Einrichtung der Home Bridge auf der Remote zeigt sie auch) → **Einstellungen** →
+   **Diagnose für Fehlermeldung**. Die Datei `home-bridge-diagnose-<Datum>.json` wird heruntergeladen. Sie enthält keine
+   Kopplungsdaten, keine Codes, keine PIN, keine Schlüssel und keine IP-Adressen.
+2. Auf GitHub: **[Issues → New issue](../../issues/new/choose)** → **🐞 Fehler** → Formular ausfüllen → Diagnose-Datei
+   ins Formular ziehen → **Submit**.
+3. Ideen: Formular **💡 Idee**. Beta-Test: [Checkliste](docs/BETA-CHECKLISTE.md), Ergebnis mit **✅ Beta-Rückmeldung**.

@@ -15,8 +15,10 @@ const req = (method, url, body) => new Promise((ok, no) => {
   const r = http.request(url, { method, headers: { "Content-Type": "application/json" } }, (res) => { let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => { try { ok(JSON.parse(t)); } catch { ok(t); } }); });
   r.on("error", no); r.on("response", (res) => res.on("error", no)); if (body) r.write(JSON.stringify(body)); r.end();
 });
-const P = "http://127.0.0.1:9561";
-const push = (id, a) => req("GET", `http://127.0.0.1:8799/mock/push?id=${id}&a=${encodeURIComponent(JSON.stringify(a))}`);
+// Ports wie in test/run.js (Umgebungsvariablen), Standard = Werte auf der Remote
+const PORT = { web: +process.env.HB_WEB_PORT || 9561, hap: +process.env.HB_HAP_PORT || 51826, intg: +process.env.UC_INTEGRATION_HTTP_PORT || 9560, mock: +process.env.MOCK_PORT || 8799 };
+const P = `http://127.0.0.1:${PORT.web}`, M = `http://127.0.0.1:${PORT.mock}`;
+const push = (id, a) => req("GET", `${M}/mock/push?id=${id}&a=${encodeURIComponent(JSON.stringify(a))}`);
 // wartet auf den Neustart: neuer Prozess = Laufzeit kleiner als beim Auslösen (+ vergangene Zeit)
 const startOf = async () => { const x = await req("GET", P + "/info"); return Date.now() - x.uptime_s * 1000; };
 const waitUp = async (before) => {
@@ -31,7 +33,7 @@ const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok
 // Einrichtung wie die Remote (WebSocket 9560): Formular holen, PIN eintragen → Ergebnis-Zustand (OK/ERROR + Fehler)
 const setupWith = (pin) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
-  const ws = new WebSocket("ws://127.0.0.1:9560"); let id = 1;
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1;
   const send = (msg, data) => ws.send(JSON.stringify({ kind: "req", id: id++, msg, msg_data: data }));
   const done = (r) => { clearTimeout(tm); ws.close(); ok(r); };
   const tm = setTimeout(() => { ws.close(); no(new Error("Einrichtung antwortet nicht")); }, 15000);
@@ -55,12 +57,13 @@ const setupWith = (pin) => new Promise((ok, no) => {
   st = await req("GET", P + "/api/state?refresh");
   check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
   check(st.lang === (process.env.MOCK_LANG || "de_DE").slice(0, 2), `Sprache automatisch wie die Remote: ${st.lang}`);
+  check(!st.functions.some((f) => f.id.startsWith("remote_home_bridge.")), "eigene Schalter der Home Bridge werden nicht als Funktion angeboten");
   check(st.functions.length >= 6, `Funktionen der Remote gelesen: ${st.functions.map((f) => f.name).join(", ")}`);
   t0 = await startOf(); await req("POST", P + "/api/expose", { ids: st.functions.map((f) => f.id) }); await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
   const N = (k) => i18n.t(i18n.NAMES, k, st.lang);
   const cfg = JSON.parse(fs.readFileSync(CFG, "utf8"));
-  const c = new HttpClient(cfg.username, "127.0.0.1", 51826); await c.pairSetup(cfg.pin);
+  const c = new HttpClient(cfg.username, "127.0.0.1", PORT.hap); await c.pairSetup(cfg.pin);
   const pd = c.getLongTermData();
   const map = {};
   for (const a of (await c.getAccessories()).accessories) {
@@ -74,7 +77,7 @@ const setupWith = (pin) => new Promise((ok, no) => {
   check(Object.keys(map).some((k) => k.startsWith(N("kindActivity"))), `Aktivität ohne Namen heisst „${N("kindActivity")}“ statt „?“`);
   const rev = Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
   let ev = [];
-  const c2 = new HttpClient(cfg.username, "127.0.0.1", 51826, pd);
+  const c2 = new HttpClient(cfg.username, "127.0.0.1", PORT.hap, pd);
   c2.on("event", (e) => { for (const ch of e.characteristics) ev.push(`${rev[`${ch.aid}.${ch.iid}`]}=${ch.value}`); });
   await c2.subscribeCharacteristics(Object.values(map));
   const got = (name, val) => ev.includes(`${name}=${val}`);
@@ -85,13 +88,13 @@ const setupWith = (pin) => new Promise((ok, no) => {
   const strVerbunden = (t) => String(t).lastIndexOf("Stromsparen: Live-Meldungen der Remote verbunden") > String(t).lastIndexOf(" gestartet (");
   for (let i = 0; i < 60 && !strVerbunden(await req("GET", P + "/log")); i++) await sleep(250);
   await sleep(700); // Anmeldung am Kanal battery_status abwarten
-  await req("GET", "http://127.0.0.1:8799/mock/power?mode=IDLE"); await sleep(800);
+  await req("GET", M + "/mock/power?mode=IDLE"); await sleep(800);
   let en = await req("GET", P + "/energie.json");
   check(en.zustand === "dunkel" && en.live_meldungen && !en.getrennt, `Display dunkel → Zustand ${en.zustand}, nichts getrennt`);
   ev = []; await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: true }); await sleep(900);
   en = await req("GET", P + "/energie.json");
   check(ev.some((x) => x === "Blu-ray=1") && en.zustand === "wach", `bei dunklem Display: Apple Home schaltet (Blu-ray an) und gilt 60 s als „wach“ (${en.zustand})`);
-  await req("GET", "http://127.0.0.1:8799/mock/power?mode=NORMAL"); await sleep(500);
+  await req("GET", M + "/mock/power?mode=NORMAL"); await sleep(500);
   en = await req("GET", P + "/energie.json");
   check(en.zustand === "wach" && en.plugin === "Home Bridge" && /^1\.\d+$/.test(en.baustein), `/energie.json: ${en.plugin}, Baustein ${en.baustein}, Zustand ${en.zustand}`);
   await c.setCharacteristics({ [map[fn0(/^Blu-ray$/)]]: false }); await sleep(600);
@@ -122,12 +125,19 @@ const setupWith = (pin) => new Promise((ok, no) => {
   check(ev.some((x) => /(Stehlampe|Floor lamp)=1/.test(x)), "Lampe an der Remote → Zustand in Apple Home");
   await c.setCharacteristics({ [map[N("play")]]: false }); await sleep(600);
   await c.setCharacteristics({ [map[N("play")]]: true }); await sleep(600);
-  const tasten = await req("GET", "http://127.0.0.1:8799/mock/tasten");
+  const tasten = await req("GET", M + "/mock/tasten");
   check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box Plus (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
-  const subs = await req("GET", "http://127.0.0.1:8799/mock/subs");
+  const subs = await req("GET", M + "/mock/subs");
   check(subs.length && subs.every((s) => !s.includes("all")) && subs.some((s) => s.includes("entity_media_player")),
     `Live-Kanäle sparsam (kein „all“): ${subs.map((s) => s.join("+")).join(" · ")}`);
+  // 0.9.13: Update mit falscher Prüfsumme → Fehler im Protokoll / in der Diagnose
+  await req("POST", P + "/api/settings", { updateUrl: M + "/upd/" });
+  const upd = await req("POST", P + "/api/update", {});
+  check(upd.ok === false, `Update mit falscher Prüfsumme wird abgelehnt (${upd.error || ""})`);
   const diag = await req("GET", P + "/api/diagnose");
+  check(diag.recent_errors.some((l) => /Update fehlgeschlagen/.test(l)), "Diagnose: Update-Fehler steht in recent_errors");
+  check(diag.remote?.os === "2.8.4" && diag.remote?.model_name === "Remote 3" && !/SN-SECRET|Andys Remote|UC-Remote3-ABC|10\.0\.0\.7/.test(JSON.stringify(diag)), `Diagnose: Remote ${diag.remote?.model_name} / Firmware ${diag.remote?.os}, ohne Seriennummer, Name, Adresse`);
+  check(Array.isArray(diag.recent_errors) && diag.recent_errors.some((l) => /^\d{4}-\d\d-\d\dT.*nicht erzeugt/.test(l)), `Diagnose: letzte Fehler mit Zeit (${diag.recent_errors?.length})`);
   check(!/\d{3}-\d{2}-\d{3}|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && /^1\.\d+$/.test(diag.energie?.baustein || ""), "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
   console.log(fails ? `\n❌ ${fails} Fehler` : "\n✅ alles bestanden (Befehle an die Schein-Remote: siehe deren Ausgabe)");
   process.exit(fails ? 1 : 0);

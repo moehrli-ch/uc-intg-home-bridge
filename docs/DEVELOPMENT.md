@@ -86,7 +86,9 @@ npm test
 it starts `test/schein-remote.js` (fake remote core: REST + WebSocket on port 8799, fake TV-Box Plus `/now` on 9556)
 and the integration with an empty config folder, then acts like a new user: connect to the remote → blue TV detected →
 choose functions → pair like an iPhone (HAP client from `hap-controller`, dev dependency) → check events, sensors,
-commands and that the diagnostics file contains no codes or keys. Ports 8799, 9556, 9560, 9561 and 51826 must be free.
+commands and that the diagnostics file contains no codes or keys. The test uses its own ports (18799, 19556, 19560,
+19561, 51836) so it can run next to other services; they can be changed with `MOCK_PORT`, `TVBOX_PORT`,
+`UC_INTEGRATION_HTTP_PORT`, `HB_WEB_PORT` and `HB_HAP_PORT`.
 No real remote, iPhone or internet access is needed.
 
 ## Continuous integration

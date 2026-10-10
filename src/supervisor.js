@@ -17,7 +17,13 @@ function takeOver() {
   if (process.env.BLUETV_CHILD === "1" || process.env.BLUETV_NO_SUPERVISOR === "1") return false;
   const entry = require.main?.filename;
   if (!entry) return false;
-  const log = (...a) => console.log(new Date().toISOString(), "[Überwachung]", ...a);
+  // 0.9.13: auch ins Plugin-Protokoll (applehome.log), damit Abstürze in der Diagnose-Datei stehen (Test-Labor 10.10.)
+  const logFile = require("path").join(process.env.UC_CONFIG_HOME || process.env.HOME || __dirname, "applehome.log");
+  const log = (...a) => {
+    const line = [new Date().toISOString(), "[Überwachung]", ...a].join(" ");
+    console.log(line);
+    try { require("fs").appendFileSync(logFile, line + "\n"); } catch { /* Ordner fehlt – nur Konsole */ }
+  };
   // Der Startteil hat diesen (Überwachungs-)Start als Versuch der Update-Version gezählt; das Kind zählt nochmals.
   // Einen Versuch zurückgeben, sonst gälte eine neue Version schon nach einem Absturz als „kaputt“.
   if (process.env.BLUETV_UPDATE_VERSION) {

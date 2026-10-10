@@ -1,0 +1,90 @@
+name: "🐞 Fehler / Bug"
+description: "Etwas funktioniert nicht wie erwartet – Something does not work as expected"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Danke fürs Melden! / Thanks for reporting!**
+        Bitte zuerst die **Diagnose-Datei** holen: Konfigurator der Home Bridge (`http://<IP der Remote>:9561`) →
+        **Einstellungen** → **Diagnose für Fehlermeldung**. Sie enthält keine Kopplungsdaten, keine Codes, keine PIN,
+        keine Schlüssel und keine IP-Adressen.
+        *First get the **diagnostics file**: Home Bridge configurator → **Settings** → **Diagnostics for bug report**
+        (no pairing data, codes, PIN, keys or IP addresses inside).*
+  - type: input
+    id: version
+    attributes:
+      label: "Version der Home Bridge / Home Bridge version"
+      description: "Steht oben im Konfigurator / shown at the top of the configurator"
+      placeholder: "z. B. / e.g. 0.9.11"
+    validations:
+      required: true
+  - type: dropdown
+    id: remote
+    attributes:
+      label: "Remote"
+      options: ["Remote 3", "Remote Two"]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: "Firmware der Remote / Remote firmware"
+      description: "Remote → Einstellungen → Über / Settings → About"
+      placeholder: "z. B. / e.g. 2.8.4"
+    validations:
+      required: true
+  - type: input
+    id: apple
+    attributes:
+      label: "iPhone (iOS) und Steuerzentrale / iPhone (iOS) and home hub"
+      description: "iOS-Version der Home-App und Apple TV / HomePod mit Version / iOS version and Apple TV / HomePod"
+      placeholder: "z. B. / e.g. iOS 26.1, Apple TV 4K (tvOS 26.1)"
+    validations:
+      required: true
+  - type: dropdown
+    id: bluetv
+    attributes:
+      label: "TV-Box Plus (Swisscom blue TV) installiert? / installed?"
+      options: ["Nein / No", "Ja / Yes"]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Was hast du gemacht? / What did you do?"
+      description: "Schritt für Schritt / step by step"
+      placeholder: "1. In der Home-App … / In the Home app …\n2. …"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Was hast du erwartet? / What did you expect?"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Was ist passiert? / What happened?"
+      description: "Mit Uhrzeit, wenn möglich / with time if possible"
+    validations:
+      required: true
+  - type: dropdown
+    id: often
+    attributes:
+      label: "Wie oft? / How often?"
+      options: ["Immer / Always", "Manchmal / Sometimes", "Einmal / Once"]
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: "Diagnose-Datei / Diagnostics file"
+      description: "Datei hierher ziehen / drag the file here (home-bridge-diagnose-….json)"
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: "Foto / Video (optional)"
