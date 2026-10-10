@@ -40,14 +40,14 @@ body:
     attributes:
       label: "Was hat funktioniert? / What worked?"
       options:
-        - label: "Installiert, Einrichtung zeigt Code und Konfigurator-Adresse / Installed, setup shows code and configurator address"
+        - label: "Installiert, Einrichtung zeigt Code und Adresse der Einstellungsseite / Installed, setup shows code and settings page address"
         - label: "Mit dem QR-Code gekoppelt / Paired with the QR code"
         - label: "Mit der Remote verbunden (PIN des Web-Konfigurators) / Connected to the remote (web configurator PIN)"
         - label: "Aktivität in Apple Home ein/aus, Zustand stimmt / Activity on/off in Apple Home, state follows"
         - label: "Makro über Apple Home / Siri / Macro via Apple Home / Siri"
         - label: "Home-Schalter auf einer Remote-Taste schaltet über eine Automation / Home switch on a remote button runs an automation"
         - label: "(blue TV) Werbung beginnt / Pause → Ereignis in Apple Home / Ad starts / Pause → event in Apple Home"
-        - label: "Update über den Konfigurator, Kopplung bleibt / Update via configurator, pairing kept"
+        - label: "Update über die Einstellungsseite, Kopplung bleibt / Update via the settings page, pairing kept"
   - type: textarea
     id: impression
     attributes:

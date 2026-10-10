@@ -31,6 +31,14 @@ const waitUp = async (before) => {
 let fails = 0;
 const check = (ok, text) => { console.log(ok ? "  ✅" : "  ❌", text); if (!ok) fails++; };
 // Einrichtung wie die Remote (WebSocket 9560): Formular holen, PIN eintragen → Ergebnis-Zustand (OK/ERROR + Fehler)
+// Formular der Einrichtung holen (reconfigure=false = Integration neu hinzugefügt) → Feld-IDs
+const setupForm = (reconfigure) => new Promise((ok, no) => {
+  const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`);
+  const tm = setTimeout(() => { ws.close(); no(new Error("kein Formular")); }, 15000);
+  ws.on("open", () => ws.send(JSON.stringify({ kind: "req", id: 1, msg: "setup_driver", msg_data: { reconfigure, setup_data: {} } })));
+  ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.close(); ok(s.map((x) => x.id)); } });
+});
 const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
   const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1;
@@ -50,10 +58,12 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
 
 (async () => {
   let st = await req("GET", P + "/api/state?refresh");
-  check(!st.bluetvOn && st.switches.length === 1, `frisch: ohne Blue TV, 1 Home-Schalter (Sprache ${st.lang})`);
+  check(!st.bluetvOn && st.switches.length === 0, `frisch: ohne Blue TV, kein automatischer Home-Schalter (Issue 4) (Sprache ${st.lang})`);
   const bad = await setupWith("9999");
   check(bad.state === "ERROR" && bad.error === "AUTHORIZATION_ERROR", `Einrichtung mit falscher PIN → Fehler auf der Remote (${bad.state} ${bad.error || ""})`);
   check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
+  const form0 = await setupForm(true);
+  check(form0.includes("qr") && form0.includes("pairHow") && form0.includes("bridgeName"), `Einrichtung vor dem Koppeln: QR-Code, Kopplungsanleitung, Bridge-Name (Issue 4)`);
   // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
   // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
   let t0 = await startOf();
@@ -84,7 +94,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
     const main = chars.find((ch) => /^(On|Programmable Switch Event|Occupancy Detected)$/.test(ch.description));
     if (main) map[name] = `${a.aid}.${main.iid}`;
   }
-  check(Object.keys(map).length === 17, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
+  check(Object.keys(map).length === 16, `gekoppelt, ${Object.keys(map).length} Geräte: ${Object.keys(map).join(" | ")}`);
   if (st.lang === "de") check(map.Kino && !map.Cinema, "Name auf Deutsch, auch wenn die Remote de_DE liefert (Kino statt Cinema)");
   check(Object.keys(map).some((k) => k.startsWith(N("kindActivity"))), `Aktivität ohne Namen heisst „${N("kindActivity")}“ statt „?“`);
   const rev = Object.fromEntries(Object.entries(map).map(([k, v]) => [v, k]));
@@ -140,6 +150,8 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   await c.setCharacteristics({ [map[N("play")]]: true }); await sleep(600);
   const tasten = await req("GET", M + "/mock/tasten");
   check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box Plus (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
+  const form = await setupForm(false);
+  check(form.includes("startOver") && form.includes("bridgeName") && !(await setupForm(true)).includes("startOver"), `Einrichtung nach Löschen: Feld „Neu beginnen“ angeboten, Bridge-Name genannt (Issue 4) [${form.join(",")}]`);
   const subs = await req("GET", M + "/mock/subs");
   check(subs.length && subs.every((s) => !s.includes("all")) && subs.some((s) => s.includes("entity_media_player")),
     `Live-Kanäle sparsam (kein „all“): ${subs.map((s) => s.join("+")).join(" · ")}`);

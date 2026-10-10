@@ -18,7 +18,7 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
   integrations appear as accessories – *"Hey Siri, turn on Blu-ray"*, *"… turn on Cinema"* (macro).
 - **Remote buttons for Apple Home:** create your own *home switches* (up to 100), put them on remote buttons or pages and
   use them in Apple Home automations – e.g. a remote button switches your Hue/Eve/… lamp or a scene.
-- **Actions per switch:** when a home switch is turned on/off (by Apple Home, Siri, the remote or the configurator) start a
+- **Actions per switch:** when a home switch is turned on/off (by Apple Home, Siri, the remote or the settings page) start a
   remote macro or activity.
 - **"Follows activity":** a home switch is on while an activity runs – e.g. *Blu-ray starts → blinds down*.
 - **Push button mode** for scenes (turns itself off after 1 s), e.g. *"Living room Northern Lights"*.
@@ -40,25 +40,32 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 
 ## Installation
 
+You work in **three places** – each step says where:
+- 🟦 **UC web configurator** – the normal web page of your remote (`http://<IP of your remote>`)
+- 🟩 **Home Bridge settings page** – the page of this plugin: the **same address with `:9561`** (`http://<IP of your remote>:9561`).
+  It is *not* inside the UC web configurator.
+- 📱 **Home app** on your iPhone
+
 1. Download `remote_home_bridge-v<version>-aarch64.tar.gz` from the [Releases](../../releases).
-2. Web configurator of the remote → **Integrations → Add new → Install custom** → choose the file.
-3. Setup: the page shows the **pairing code** and the address of the configurator. Click *Next*.
-4. Open **`http://<IP of your remote>:9561`** (type `http://`).
-5. **Pair:** iPhone → Home app → **+ → Add Accessory** → scan the **QR code** shown in the configurator
-   (or *More options* → *Home Bridge for Remote 3* → enter the code). Confirm *Add anyway* (uncertified accessory).
-6. Configurator → **Settings → Connection to the remote**: enter the **web configurator PIN** (number code, shown on the
-   remote under *Settings → Web configurator*) → **Connect to the remote**. The plugin creates its own access key – you
-   never have to type a key; the PIN is not stored. Needed for activities, macros, switches of other integrations and blue TV.
-7. Configurator → **Functions**: tick what should appear in Apple Home → *Save*.
+2. 🟦 **Integrations → Add new → Install custom** → choose the file → the setup opens.
+3. 🟦 Setup: it shows the bridge name, the **pairing code** and the address of the Home Bridge settings page. Optional: enter the
+   **web configurator PIN** (number code, shown on the remote under *Settings → Web configurator*) – then the plugin
+   connects to the remote right away. Click *Next* and pick the entities you want on the remote.
+4. 📱 **Pair:** Home app → **+ → Add Accessory** → scan the **QR code** (🟩 tab **Pairing**) – or *More options* →
+   *Home Bridge for Remote …* → enter the code. Confirm *Add Anyway* (uncertified accessory).
+5. 🟩 **Settings → Connection to the remote** – only if it doesn't say "connected" yet: enter the web configurator PIN →
+   **Connect to the remote**. The plugin creates its own access key; you never type a key and the PIN is not stored.
+6. 🟩 **Functions**: tick what should appear in Apple Home. 🟩 **Switches**: your own home switches for remote buttons.
+   Then **Save all** (one save for all sections; the plugin restarts once).
 
 Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI-HILFE.md#prompt-to-copy-english)
 
 > ⚠️ Install only once. **Never re-upload a new version** – the remote deletes the integration's data and with it the
-> pairing. New versions come via self-update (configurator → Settings → *Install update*).
+> pairing. New versions come via self-update (Home Bridge settings page → Settings → *Install update*).
 
 ## Examples for Apple Home automations
 
-- **Remote button → lamp:** configurator: home switch *Lamp TV* → remote: put it on a button (*toggle*) →
+- **Remote button → lamp:** Home Bridge settings page: home switch *Lamp TV* → remote: put it on a button (*toggle*) →
   Home app: Automation → *An accessory is controlled* → *Lamp TV* turns on → your lamp on (and a second one for off).
 - **Scene / colours:** home switch *Northern Lights* as *push button* → automation *turns on* → scene *Northern Lights*.
 - **Blu-ray → blinds down:** home switch *Blu-ray running*, *Follows activity* = Blu-ray → automation → blinds close.
@@ -72,7 +79,7 @@ Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI
   battery is empty, Apple Home shows *No response* until you pick up the remote. In the dock it is always reachable.
   Confirmed in the beta: in deep sleep the Home app shows *No response* and Siri cannot switch these accessories.
   Tip: keep the remote in the dock when automations or Siri should work all the time.
-- Apple Home keeps its own names: renaming a switch in the configurator later does not rename it in the Home app.
+- Apple Home keeps its own names: renaming a switch on the settings page later does not rename it in the Home app.
 - blue TV box keys (Play, Pause, …) use ADB like the blue TV integration; the first time the TV asks to *allow USB
   debugging* (tick *Always allow*).
 - Plain `http` in the local network. No data leaves your home network; nothing is sent automatically – also not the
@@ -92,7 +99,7 @@ report the result with the form **✅ Beta feedback** under [Issues → New issu
 
 ## Report a problem
 
-1. Get the **diagnostics file**: open the configurator (`http://<IP of your remote>:9561` – it is the same address you use for
+1. Get the **diagnostics file**: open the Home Bridge settings page (`http://<IP of your remote>:9561` – it is the same address you use for
    the web configurator of the remote, with `:9561` added; the Home Bridge setup on the remote also shows it) → **Settings** →
    **Diagnostics for bug report**. A file `home-bridge-diagnose-<date>.json` is downloaded. It contains no pairing
    data, no codes, no PIN, no keys and no IP addresses.
@@ -126,10 +133,15 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 - **Optional Swisscom blue TV** (wird erkannt): Tasten *Werbung beginnt/vorbei*, *Pflicht-Werbung beginnt*,
   *Blue TV Pause*, *Film läuft*, Sensoren *Werbung läuft*, *Blue TV pausiert* – z. B. **Pause → Flurlicht an**.
 
-**Installation:** Paket aus den [Releases](../../releases) → Web-Konfigurator der Remote → *Integrationen → Hinzufügen →
-Eigene installieren* → Einrichtung → **`http://<IP der Remote>:9561`** öffnen → mit dem **QR-Code** in der Home-App koppeln →
-*Einstellungen* → **PIN des Web-Konfigurators** eingeben (Zahlencode, steht auf der Remote unter *Einstellungen → Web-Konfigurator*)
-→ **Mit der Remote verbinden** → unter *Funktionen* auswählen, was in Apple Home erscheinen soll.
+**Installation** – du arbeitest an drei Orten: 🟦 **Web-Konfigurator der Remote** (die normale UC-Seite, `http://<IP der Remote>`),
+🟩 **Einstellungsseite der Home Bridge** (dieselbe Adresse mit **`:9561`** – nicht im UC-Web-Konfigurator zu finden) und 📱 **Home-App**.
+1. Paket aus den [Releases](../../releases) laden.
+2. 🟦 *Integrationen → Hinzufügen → Eigene installieren* → Datei wählen → Einrichtung. Dort stehen Bridge-Name, **Kopplungscode** und
+   Konfigurator-Adresse; optional gleich die **PIN des Web-Konfigurators** eingeben (Zahlencode, steht auf der Remote unter
+   *Einstellungen → Web-Konfigurator*).
+3. 📱 Home-App → **+ → Gerät hinzufügen** → **QR-Code** scannen (🟩 Reiter **Kopplung**) oder Code eintippen → *Trotzdem hinzufügen*.
+4. 🟩 *Einstellungen* → nur falls dort noch nicht „verbunden“ steht: PIN eingeben → **Mit der Remote verbinden**.
+5. 🟩 *Funktionen* und *Schalter* einrichten → **Alles speichern**.
 
 Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/KI-HILFE.md)
 
@@ -143,7 +155,7 @@ Gefällt dir das Plugin? Über einen Kaffee freue ich mich: [ko-fi.com/moehrli](
 
 
 **Problem melden:**
-1. **Diagnose-Datei holen:** Konfigurator öffnen (`http://<IP der Remote>:9561` – das ist dieselbe Adresse wie beim
+1. **Diagnose-Datei holen:** Einstellungsseite der Home Bridge öffnen (`http://<IP der Remote>:9561` – das ist dieselbe Adresse wie beim
    Web-Konfigurator der Remote, nur mit `:9561` dahinter; die Einrichtung der Home Bridge auf der Remote zeigt sie auch) → **Einstellungen** →
    **Diagnose für Fehlermeldung**. Die Datei `home-bridge-diagnose-<Datum>.json` wird heruntergeladen. Sie enthält keine
    Kopplungsdaten, keine Codes, keine PIN, keine Schlüssel und keine IP-Adressen.

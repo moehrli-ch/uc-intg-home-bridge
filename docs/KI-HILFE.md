@@ -22,9 +22,9 @@ So sollst du mir helfen:
 - Erkläre einfach und ohne Fachbegriffe; ich bin kein Techniker.
 - Frag mich NIE nach der PIN des Web-Konfigurators, dem Kopplungscode, Passwörtern oder Schlüsseln – die tippe ich selbst ein.
 - Wichtig: Eine neue Version NIE neu hochladen (das löscht die Kopplung mit Apple Home). Updates kommen über den
-  Konfigurator → Einstellungen → „Update installieren“.
+  Einstellungsseite der Home Bridge → Einstellungen → „Update installieren“.
 - Wenn etwas nicht klappt: nutze die Anleitung. Wenn das nicht hilft, hilf mir, ein Issue auf GitHub mit der Vorlage zu
-  schreiben (mit der Diagnose-Datei aus dem Konfigurator, ohne private Daten).
+  schreiben (mit der Diagnose-Datei von der Einstellungsseite der Home Bridge, ohne private Daten).
 
 Meine Ausgangslage:
 - Remote: Remote 3 (Firmware: …)
@@ -42,7 +42,7 @@ Project and guide: https://github.com/moehrli-ch/uc-intg-home-bridge
 If you can read web pages, first read docs/INSTALL.en.md and the README (including the automation examples) in that project.
 Guide me ONE step at a time, ask what I see after each step, keep it simple, and NEVER ask for the web configurator PIN,
 the pairing code, passwords or keys – I type those myself. Never re-upload a new version (that deletes the Apple Home
-pairing); updates come via configurator → Settings → Install update. If something fails, use the guide, otherwise help me
+pairing); updates come via the Home Bridge settings page → Settings → Install update. If something fails, use the guide, otherwise help me
 write a GitHub issue using the template and the diagnostics file (no private data).
 My setup: Remote 3 (firmware …), Apple Home hub: Apple TV / HomePod / none, Swisscom blue TV integration: yes / no.
 What I want in the end: … Start with step 1.
@@ -56,7 +56,7 @@ Wenn die Bridge schon gekoppelt ist, kannst du die KI auch nur für Automationen
 Ich habe die „Home Bridge for Remote 3“ mit Apple Home gekoppelt (Anleitung: https://github.com/moehrli-ch/uc-intg-home-bridge).
 Erkläre mir Schritt für Schritt in der Home-App, wie ich diese Automation anlege: …
 (z. B. „Wenn ich auf der Remote die Taste ‚Kino‘ drücke, soll die Szene ‚Warmweiss‘ starten“).
-Erkläre auch, was ich vorher im Konfigurator der Home Bridge einstellen muss (Home-Schalter, Taster, Funktionen).
+Erkläre auch, was ich vorher auf der Einstellungsseite der Home Bridge einstellen muss (Home-Schalter, Taster, Funktionen).
 ```
 
 ## Mit Claude Code (für Fortgeschrittene)
@@ -72,6 +72,6 @@ Den Upload im Web-Konfigurator, die PIN und das Koppeln mit dem iPhone mache ich
 
 ## Hilfe nach der Installation
 
-Bei Problemen kannst du der KI die **Diagnose-Datei** zeigen (Konfigurator → **Einstellungen** → **Diagnose für
+Bei Problemen kannst du der KI die **Diagnose-Datei** zeigen (Einstellungsseite der Home Bridge → **Einstellungen** → **Diagnose für
 Fehlermeldung**; ohne Kopplungscode, PIN, Schlüssel und Adressen) und fragen:
 *„Was bedeutet das und was soll ich tun?“*

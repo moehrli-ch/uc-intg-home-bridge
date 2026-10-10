@@ -12,35 +12,35 @@ geklappt hat. Am Schluss meldest du das Ergebnis auf GitHub (Abschnitt **„Erge
 ## Checkliste
 
 1. ☐ **Einrichtung:** Auf der Remote zeigt die Einrichtung der Home Bridge einen **Kopplungscode** (z. B. `123-45-678`)
-   und die Adresse des Konfigurators (`http://<IP der Remote>:9561`).
-2. ☐ **Konfigurator öffnen:** Im Browser (Computer oder Handy) die Adresse aus Punkt 1 eintippen, mit `http://` und
-   `:9561`. Du siehst die Seite „Home Bridge – Konfigurator“.
-3. ☐ **Koppeln:** iPhone → Home-App → **+** → **Gerät hinzufügen** → den **QR-Code** im Konfigurator (Reiter **Kopplung**) scannen →
-   „Trotzdem hinzufügen“ bestätigen. Danach steht im Konfigurator „Gekoppelt mit Apple Home“.
+   und die Adresse der **Einstellungsseite der Home Bridge** (`http://<IP der Remote>:9561`).
+2. ☐ **Einstellungsseite öffnen:** Im Browser (Computer oder Handy) die Adresse aus Punkt 1 eintippen, mit `http://` und
+   `:9561`. Du siehst die Seite „Home Bridge – Einstellungen“. Sie ist nicht im Web-Konfigurator der Remote zu finden.
+3. ☐ **Koppeln:** iPhone → Home-App → **+** → **Gerät hinzufügen** → den **QR-Code** scannen (steht in der Einrichtung auf der Remote und auf der Einstellungsseite unter **Kopplung**) →
+   „Trotzdem hinzufügen“ bestätigen. Danach steht auf der Einstellungsseite „Gekoppelt mit Apple Home“.
 4. ☐ **Mit der Remote verbinden** (nur nötig, wenn dort nicht schon „Remote: verbunden ✓“ steht – z. B. weil du die PIN
    schon bei der Einrichtung eingegeben hast): Konfigurator → **Einstellungen** → **Verbindung zur Remote** → PIN des Web-Konfigurators eintippen →
    **Mit der Remote verbinden**. Danach steht dort „Remote: verbunden ✓“.
-5. ☐ **Aktivität:** Konfigurator → **Funktionen** → eine Aktivität anhaken (z. B. „Fernsehen“) → **Speichern**.
+5. ☐ **Aktivität:** Einstellungsseite → **Funktionen** → eine Aktivität anhaken (z. B. „Fernsehen“) → **Alles speichern**.
    In der Home-App einschalten → die Aktivität startet auf der Remote. Auf der Remote ausschalten → in der Home-App
    geht der Schalter nach ein paar Sekunden auch aus.
 6. ☐ **Makro mit Siri:** Ein Makro anhaken und speichern. Dann „Hey Siri, schalte *Name des Makros* ein“ → das Makro
    läuft auf der Remote.
-7. ☐ **Remote-Taste → Lampe:** Konfigurator → **Schalter** → einen Home-Schalter anlegen (z. B. „Lampe TV“). Auf der
+7. ☐ **Remote-Taste → Lampe:** Einstellungsseite → **Schalter** → einen Home-Schalter anlegen (z. B. „Lampe TV“). Auf der
    Remote den Schalter auf eine Taste legen. In der Home-App eine Automation: *Ein Gerät wird gesteuert* → „Lampe TV“
    geht an → deine Lampe an. Taste auf der Remote drücken → die Lampe geht an.
 8. ☐ **Nur mit Swisscom blue TV (TV-Box Plus):** Bei Werbung meldet Apple Home *Werbung beginnt*, beim Pausieren
    *Blue TV Pause*. Der Schalter „Blue TV“ in der Home-App pausiert und startet die Wiedergabe. Am TV darf dabei
    **keine** Frage „USB-Debugging zulassen?“ erscheinen.
-9. ☐ **Update:** Konfigurator → **Einstellungen** → **Update installieren** (nur wenn eines angeboten wird). Danach
+9. ☐ **Update:** Einstellungsseite → **Einstellungen** → **Update installieren** (nur wenn eines angeboten wird). Danach
    ist die Home Bridge weiter gekoppelt, die Geräte in der Home-App reagieren.
 10. ☐ **Ruhemodus:** Remote 15 Minuten unberührt ausserhalb des Docks liegen lassen. In der Home-App zeigen die
     Geräte dann „Antwortet nicht“ – das ist normal. Remote in die Hand nehmen → nach kurzer Zeit reagieren sie wieder.
 
-**Wichtig:** Eine neue Version **nie neu hochladen** (das löscht die Kopplung). Updates nur über den Konfigurator.
+**Wichtig:** Eine neue Version **nie neu hochladen** (das löscht die Kopplung). Updates nur über die Einstellungsseite der Home Bridge.
 
 ## Wenn etwas nicht klappt
 
-1. **Diagnose-Datei holen:** Konfigurator (Adresse aus Punkt 1) → **Einstellungen** → **Diagnose für Fehlermeldung**. Die Datei
+1. **Diagnose-Datei holen:** Einstellungsseite (Adresse aus Punkt 1) → **Einstellungen** → **Diagnose für Fehlermeldung**. Die Datei
    `home-bridge-diagnose-<Datum>.json` wird heruntergeladen. Sie enthält keine Kopplungsdaten, keine Codes, keine PIN,
    keine Schlüssel und keine IP-Adressen.
 2. Auf GitHub → **Issues** → **New issue** → **🐞 Fehler / Bug** wählen → Formular ausfüllen → Diagnose-Datei ins
@@ -58,16 +58,16 @@ schreiben, was unklar war. Ideen gehen über **💡 Idee**.
 Takes about 10 minutes. You need: the Home Bridge installed, an iPhone with the Home app and the **web configurator
 PIN** of the remote (*Settings → Web configurator*).
 
-1. ☐ Setup on the remote shows the pairing code and the configurator address (`http://<remote IP>:9561`).
-2. ☐ The configurator opens in a browser.
-3. ☐ Paired with the QR code from the configurator tab **Pairing** (Home app → + → Add Accessory → Add anyway).
+1. ☐ Setup on the remote shows the pairing code and the address of the Home Bridge settings page (`http://<remote IP>:9561`).
+2. ☐ The Home Bridge settings page opens in a browser (it is not part of the remote's web configurator).
+3. ☐ Paired with the QR code (setup on the remote, or settings page tab **Pairing**) (Home app → + → Add Accessory → Add anyway).
 4. ☐ Settings → web configurator PIN → **Connect to the remote** → "Remote: connected ✓" (skip if it already says connected).
 5. ☐ An activity under **Functions** turns on/off from the Home app; turning it off on the remote updates the Home app.
 6. ☐ A macro runs with Siri.
 7. ☐ A home switch on a remote button switches a lamp through a Home automation.
 8. ☐ (blue TV only) *Ad starts* / *Pause starts* events; the "Blue TV" switch pauses/plays; **no** "Allow USB debugging?" on the TV.
-9. ☐ Update via the configurator keeps the pairing.
+9. ☐ Update via the settings page keeps the pairing.
 10. ☐ Remote left untouched out of the dock for 15 min: Home app shows "No response" (normal); works again after picking it up.
 
-Never re-upload a new version (that deletes the pairing). Problems: configurator → Settings → **Diagnostics for bug
+Never re-upload a new version (that deletes the pairing). Problems: settings page → Settings → **Diagnostics for bug
 report** → GitHub → New issue → **🐞 Bug**. Results: **✅ Beta feedback**.

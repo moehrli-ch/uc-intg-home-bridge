@@ -6,16 +6,16 @@ body:
     attributes:
       value: |
         **Danke fürs Melden! / Thanks for reporting!**
-        Bitte zuerst die **Diagnose-Datei** holen: Konfigurator der Home Bridge (`http://<IP der Remote>:9561`) →
+        Bitte zuerst die **Diagnose-Datei** holen: Einstellungsseite der Home Bridge (`http://<IP der Remote>:9561`) →
         **Einstellungen** → **Diagnose für Fehlermeldung**. Sie enthält keine Kopplungsdaten, keine Codes, keine PIN,
         keine Schlüssel und keine IP-Adressen.
-        *First get the **diagnostics file**: Home Bridge configurator → **Settings** → **Diagnostics for bug report**
+        *First get the **diagnostics file**: Home Bridge settings page → **Settings** → **Diagnostics for bug report**
         (no pairing data, codes, PIN, keys or IP addresses inside).*
   - type: input
     id: version
     attributes:
       label: "Version der Home Bridge / Home Bridge version"
-      description: "Steht oben im Konfigurator / shown at the top of the configurator"
+      description: "Steht oben auf der Einstellungsseite der Home Bridge / shown at the top of the Home Bridge settings page"
       placeholder: "z. B. / e.g. 0.9.11"
     validations:
       required: true

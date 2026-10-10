@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.20 – 2026-10-10
+Beta feedback (Issue 4) – thanks!
+- **Settings no longer jump back:** the configurator refilled the settings every 2 s (when no box address was set), and each
+  section restarted the plugin on its own. Now there is **Save all** (one save, one restart) and a warning before leaving with
+  unsaved changes
+- New installations no longer get an automatic "Home 1" switch (existing switches stay)
+- On the Remote Two the bridge is called "Home Bridge for Remote Two" – in the Home app and in the integration list of the remote
+- The setup on the remote shows the bridge name and, before pairing, the **QR code** and how to pair in the Home app
+- The plugin's own page is now called **Home Bridge settings page** (was "configurator", easily mixed up with the remote's
+  web configurator) – in the page, the setup and all guides (12 languages)
+- Adding the integration again after deleting it: the setup offers **Start over** (deletes pairing and settings) – never
+  automatically, so nobody loses a pairing by accident
+- Activity actions in the switch dropdowns say "– On" / "– Off"
+- README: each installation step says where it happens (UC web configurator, Home Bridge settings page, Home app)
+- *Deutsch:* „Alles speichern“, Einstellungen springen nicht mehr zurück; kein automatischer Schalter; Name nach Modell;
+  „Neu beginnen“ nach dem Löschen; QR-Code in der Einrichtung; eigene Seite heisst „Einstellungsseite der Home Bridge“;
+  Aktionen mit „– Ein/Aus“; Anleitung sagt bei jedem Schritt, wo
+
 ## 0.9.18 – 2026-10-10
 - Activity switches no longer drop to "off" for a few seconds while an activity starts or stops (Issue 3). Only the final
   states ON/OFF count; in between, the switch keeps what you chose in the Home app

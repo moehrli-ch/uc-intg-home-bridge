@@ -183,9 +183,14 @@ async function remoteInfo(key) {
   return out;
 }
 
+/** 0.9.19: Integration (Instanz) auf der Remote umbenennen, z. B. „Home Bridge for Remote Two“ */
+function renameInstance(key, instanceId, name) {
+  return request("PATCH", `/api/intg/instances/${encodeURIComponent(instanceId)}`, { auth: "Bearer " + key, body: { name } });
+}
+
 /** Befehl an eine Entity der Remote, z. B. macro.run, activity.on, activity.off */
 function command(key, entityId, cmdId, params) {
   return request("PUT", `/api/entities/${encodeURIComponent(entityId)}/command`, { auth: "Bearer " + key, body: { cmd_id: cmdId, ...(params ? { params } : {}) } });
 }
 
-module.exports = { createKey, targets, activityStates, entity, remoteFunctions, localization, remoteInfo, command, nameOf };
+module.exports = { renameInstance, createKey, targets, activityStates, entity, remoteFunctions, localization, remoteInfo, command, nameOf };

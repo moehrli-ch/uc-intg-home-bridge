@@ -174,6 +174,9 @@
   </section>
 </main>
 <div id="overlay"><div id="overlayText"></div></div>
+<div id="saveAllBar" style="display:none; position:fixed; left:0; right:0; bottom:0; z-index:20; gap:10px; align-items:center; justify-content:center; padding:10px 16px; background:var(--card, #fff); border-top:1px solid var(--line); box-shadow:0 -4px 16px rgba(0,0,0,.12)">
+  <span data-t="unsaved"></span><button class="primary" onclick="saveAll()" data-t="saveAll"></button>
+</div>
 <script>
 const T = window.T || {};
 const t = (k, v = {}) => String(T[k] ?? k).replace(/\{(\w+)\}/g, (m, x) => (x in v ? v[x] : m));
@@ -196,7 +199,7 @@ async function waitRestart(text, reloadPage) {
   }
   if (reloadPage) { location.reload(); return; }
   $("overlay").style.display = "none"; dirty = false; editing = false; lastSig = ""; list = null; fnDirty = false;
-  $("saveSw").disabled = true; $("saveFn").disabled = true; load(true);
+  $("saveSw").disabled = true; $("saveFn").disabled = true; setDirty0 = false; settingsShown = false; showSaveBar(); load(true);
 }
 
 // ---------- Home-Schalter ----------
@@ -207,8 +210,9 @@ function options(sel) {
   const grp = (label, items) => items.length ? `<optgroup label="${esc(label)}">` + items.map(([v, n]) => `<option value="${esc(v)}"${sel === v ? " selected" : ""}>${esc(n)}</option>`).join("") + `</optgroup>` : "";
   const acts = S.targets.filter((x) => x.type === "activity");
   h += grp(t("grpMacro"), S.targets.filter((x) => x.type === "macro").map((x) => ["macro:" + x.id, x.name]));
-  h += grp(t("grpActOn"), acts.map((x) => ["act_on:" + x.id, x.name]));
-  h += grp(t("grpActOff"), acts.map((x) => ["act_off:" + x.id, x.name]));
+  // 0.9.19 (Issue 4): ein/aus auch im Namen – die Gruppe sieht man nach der Auswahl nicht mehr
+  h += grp(t("grpActOn"), acts.map((x) => ["act_on:" + x.id, `${x.name} – ${t("on")}`]));
+  h += grp(t("grpActOff"), acts.map((x) => ["act_off:" + x.id, `${x.name} – ${t("off")}`]));
   if (!S.apiKey) h += `<option disabled>${esc(t("needKey"))}</option>`;
   return h;
 }
@@ -252,7 +256,7 @@ function renderSwitches() {
     };
   }
 }
-function setDirty() { dirty = true; $("saveSw").disabled = false; }
+function setDirty() { dirty = true; $("saveSw").disabled = false; showSaveBar(); }
 function nextName() { const used = new Set(list.map((s) => s.name.toLowerCase())); let k = list.length + 1; while (used.has(("Home " + k).toLowerCase())) k++; return "Home " + k; }
 function addSwitch() {
   list.push({ n: 0, name: nextName() }); setDirty(); renderSwitches();
@@ -264,14 +268,6 @@ function addMany() {
   setDirty(); renderSwitches();
 }
 function toggleGone(i) { editing = false; if (!list[i].n) list.splice(i, 1); else list[i].gone = !list[i].gone; setDirty(); renderSwitches(); }
-async function saveSwitches() {
-  const keep = list.filter((s) => !s.gone && s.name.trim());
-  const gone = list.filter((s) => s.gone);
-  if (keep.length > 100) return flash("swMsg", t("max100"), true);
-  if (gone.length && !confirm(t("confirmDelete", { n: gone.length, names: gone.map((s) => s.name).join(", ") }))) return;
-  await api("/api/switches", { list: keep.map((s) => ({ n: s.n || null, name: s.name.trim() })) });
-  waitRestart();
-}
 
 // ---------- Blue TV: Live-Zustand und Auswahl der Funktionen ----------
 function renderBluetv() {
@@ -293,16 +289,45 @@ function renderBluetv() {
   const order = Object.keys(groups).sort((a, b) => (a === "activity" ? -2 : a === "macro" ? -1 : 0) - (b === "activity" ? -2 : b === "macro" ? -1 : 0) || a.localeCompare(b));
   $("fns").innerHTML = order.map((g) => `<h3>${esc(gname(g))}</h3><div class="fns">` + groups[g].map((f) => `<div class="fn"><label><input type="checkbox" data-id="${esc(f.id)}"${fnSel.has(f.id) ? " checked" : ""}> ${esc(f.name)} <small>${esc(kind[f.kind] || "")}</small></label></div>`).join("") + "</div>").join("")
     || `<div class="hint">${esc(t("needKey"))}</div>`;
-  for (const el of document.querySelectorAll("#fns input")) el.onchange = () => { fnDirty = true; $("saveFn").disabled = false; el.checked ? fnSel.add(el.dataset.id) : fnSel.delete(el.dataset.id); };
+  for (const el of document.querySelectorAll("#fns input")) el.onchange = () => { fnDirty = true; $("saveFn").disabled = false; showSaveBar(); el.checked ? fnSel.add(el.dataset.id) : fnSel.delete(el.dataset.id); };
 }
-async function saveExpose() { await api("/api/expose", { ids: [...fnSel] }); waitRestart(); }
+// 0.9.19 (Issue 4): Alles speichern – Schalter, Funktionen und Einstellungen in EINEM Schritt, ein Neustart.
+// Alle Speichern-Knöpfe machen das; vorher gingen beim Neustart die ungespeicherten Änderungen der anderen Bereiche verloren.
+let setDirty0 = false, settingsShown = false;
+const anyDirty = () => dirty || fnDirty || setDirty0;
+function showSaveBar() { $("saveAllBar").style.display = anyDirty() ? "flex" : "none"; }
+function settingsBody() {
+  return { box: $("box").value.trim(), updateUrl: $("updateUrl").value.trim(), advertiser: $("advertiser").value, lang: $("lang").value,
+    bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked, stromsparen: $("stromsparen").value };
+}
+async function saveAll() {
+  const body = {};
+  if (dirty) {
+    const keep = list.filter((s) => !s.gone && s.name.trim());
+    const gone = list.filter((s) => s.gone);
+    if (keep.length > 100) return flash("swMsg", t("max100"), true);
+    if (gone.length && !confirm(t("confirmDelete", { n: gone.length, names: gone.map((s) => s.name).join(", ") }))) return;
+    body.list = keep.map((s) => ({ n: s.n || null, name: s.name.trim() }));
+  }
+  if (fnDirty) body.ids = [...fnSel];
+  if (setDirty0) body.settings = settingsBody();
+  const langChanged = setDirty0 && body.settings.lang !== S.settings.lang;
+  const r = await api("/api/saveall", body);
+  setDirty0 = false;
+  if (r.restart) { waitRestart(null, langChanged); return; }
+  dirty = false; fnDirty = false; list = null; lastSig = ""; settingsShown = false;
+  $("saveSw").disabled = true; $("saveFn").disabled = true; showSaveBar(); flash("setMsg", t("saved")); load(true);
+}
+const saveSwitches = saveAll, saveExpose = saveAll, saveSettings = saveAll;
+for (const el of document.querySelectorAll("#einstellungen input, #einstellungen select")) {
+  if (el.id === "rpin") continue; // PIN ist eine Aktion („Mit der Remote verbinden“), keine Einstellung
+  el.addEventListener("input", () => { setDirty0 = true; showSaveBar(); });
+  el.addEventListener("change", () => { setDirty0 = true; showSaveBar(); });
+}
+addEventListener("beforeunload", (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 // ---------- Einstellungen, Kopplung, Update ----------
-async function saveSettings() {
-  const r = await api("/api/settings", { box: $("box").value.trim(), updateUrl: $("updateUrl").value.trim(), advertiser: $("advertiser").value,
-    lang: $("lang").value, bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked, stromsparen: $("stromsparen").value });
-  if (r.restart) waitRestart(null, true); else { flash("setMsg", t("saved")); load(true); }
-}
+
 async function makeKey() {
   const pin = $("rpin").value.trim(); if (!pin) return;
   const r = await api("/api/apikey", { pin }); $("rpin").value = "";
@@ -342,7 +367,10 @@ async function load(refresh) {
   const done = [S.paired, S.apiKey, S.expose.length > 0];
   done.forEach((d, i) => $("st" + (i + 1)).classList.toggle("done", !!d));
   $("steps").style.display = done.every(Boolean) ? "none" : "";
-  if (refresh || !$("box").value) {
+  // 0.9.19 (Issue 4): nur beim ersten Laden / nach dem Speichern füllen – nie während man etwas ändert.
+  // Vorher: bei leerer Box-Adresse alle 2 s neu gefüllt → eben geänderte Einstellungen sprangen zurück.
+  if (!setDirty0 && (refresh || !settingsShown)) {
+    settingsShown = true;
     const st = S.settings;
     $("lang").innerHTML = Object.entries(S.langs).map(([k, n]) => `<option value="${k}"${k === st.lang ? " selected" : ""}>${esc(n)}</option>`).join("");
     const players = S.bluetv.players.length ? S.bluetv.players : [{ id: st.bluetvEntity, name: st.bluetvEntity }];

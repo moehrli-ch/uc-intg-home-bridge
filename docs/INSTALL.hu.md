@@ -12,18 +12,17 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 ## Telepítés
 1. Töltsd le az `remote_home_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webes konfigurátor → **Integrációk → Hozzáadás → Egyéni telepítése** → válaszd ki a fájlt.
-3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a konfigurátor címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
+3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a Home Bridge beállítási oldalának címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
 
 ## Párosítás az Apple Otthonnal (egyszer)
-1. Nyisd meg a **konfigurátort**: `http://<a távirányító IP-címe>:9561` (írd be: `http://`).
-2. iPhone: Otthon app → **+ → Kiegészítő hozzáadása** → olvasd be a konfigurátor **QR-kódját**.
-3. „Nem tanúsított kiegészítő” → **Hozzáadás mindenképp** → válassz szobát → Kész.
+1. iPhone: Otthon app → **+ → Kiegészítő hozzáadása** → olvasd be a **QR-kódot**. Megjelenik a távirányító beállításában és a **Home Bridge beállítási oldalán** (`http://<a távirányító IP-címe>:9561` – ugyanaz a cím, mint a távirányító webes konfigurátoráé, `:9561`-gyel) a **Párosítás** résznél.
+2. „Nem tanúsított kiegészítő” → **Hozzáadás mindenképp** → válassz szobát → Kész.
 
 ## Funkciók kiválasztása
-Konfigurátor → **Beállítások** → add meg: **A webes konfigurátor PIN-kódja** (számkód, a távirányítón: Beállítások → Webes konfigurátor) → **Csatlakozás a távirányítóhoz** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Mentés**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
+A Home Bridge beállítási oldala → **Beállítások** → add meg: **A webes konfigurátor PIN-kódja** (számkód, a távirányítón: Beállítások → Webes konfigurátor) → **Csatlakozás a távirányítóhoz** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Összes mentése**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
 
 ## Frissítések
-Konfigurátor → **Beállítások** → **Frissítés telepítése** (vagy a távirányítón: integráció → beállítás indítása → „Frissítés telepítése most”). **Soha ne töltsd fel újra** – különben megszűnik a párosítás az Apple Otthonnal.
+A Home Bridge beállítási oldala → **Beállítások** → **Frissítés telepítése** (vagy a távirányítón: integráció → beállítás indítása → „Frissítés telepítése most”). **Soha ne töltsd fel újra** – különben megszűnik a párosítás az Apple Otthonnal.
 
 ## Hiba bejelentése
-Konfigurátor → **Beállítások** → mentsd: **Diagnosztika hibajelentéshez** (párosítási adatok, kód, PIN, kulcs és IP-címek nélkül), nyiss egy issue-t a GitHubon, és csatold a fájlt.
+A Home Bridge beállítási oldala → **Beállítások** → mentsd: **Diagnosztika hibajelentéshez** (párosítási adatok, kód, PIN, kulcs és IP-címek nélkül), nyiss egy issue-t a GitHubon, és csatold a fájlt.

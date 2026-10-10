@@ -68,7 +68,7 @@ let cfg = {};
 try { cfg = JSON.parse(fs.readFileSync(CFGFILE, "utf8")); } catch { /* neu */ }
 cfg = {
   pin: newPin(), username: newMac(), advertiser: "ciao", box: "", // 0.9.0: Box-Adresse wird vom Blue-TV-Plugin übernommen
-  homeSwitches: [{ n: 1, name: "Home 1" }],
+  homeSwitches: [], // 0.9.19 (Issue 4): kein automatischer „Home 1“ mehr – erschien in Apple Home ohne Funktion
   apiKey: "", actions: {}, links: {}, momentary: {}, webCode: "", webSecret: crypto.randomBytes(16).toString("hex"),
   updateUrl: "https://github.com/moehrli-ch/uc-intg-home-bridge", // 0.9.0: Updates über GitHub-Releases
   lang: "auto", remoteLang: "", bluetvEntity: "bluetv_swisscom.main.bluetv", adDelay: 2, expose: [], // 0.3.0
@@ -90,7 +90,24 @@ const N = (key) => i18n.t(i18n.NAMES, key, L); // Name in Apple Home (Sprache be
 // ---------- HomeKit-Bridge ----------
 hap.HAPStorage.setCustomStoragePath(path.join(DIR, "hap"));
 const { Service: S, Characteristic: C } = hap;
-const BRIDGE_NAME = info.name?.en || "Home Bridge for Remote 3";
+// 0.9.19 (Issue 4): Name nach Modell – auf der Remote Two hiess die Bridge sonst „… for Remote 3“. Das Modell wird beim Start
+// gelesen (/api/pub/version, ohne Schlüssel) und gemerkt; ein neues Modell gilt ab dem nächsten Start.
+const MODEL_NAMES = { UCR2: "Remote Two", UCR3: "Remote 3" };
+// Name in der Integrationsliste der Remote kommt aus driver.json („… for Remote 3“). Auf der Remote Two danach umbenennen.
+async function renameForModel() {
+  if (cfg.remoteModel !== "UCR2" || !cfg.apiKey || cfg.renamedFor === "UCR2") return;
+  try {
+    const id = `${info.driver_id}.main`, name = Object.fromEntries(Object.keys(info.name || { en: 1 }).map((l) => [l, "Home Bridge for Remote Two"]));
+    await remote.renameInstance(cfg.apiKey, id, name);
+    cfg.renamedFor = "UCR2"; saveCfg(); log("Integration auf der Remote umbenannt: Home Bridge for Remote Two");
+  } catch (e) { log("Integration nicht umbenannt:", e.message); }
+}
+const BRIDGE_NAME = cfg.remoteModel === "UCR2" ? "Home Bridge for Remote Two" : info.name?.en || "Home Bridge for Remote 3";
+remote.remoteInfo("").then((r) => {
+  const m = String(r.model || "").toUpperCase();
+  if (MODEL_NAMES[m] && m !== cfg.remoteModel) { cfg.remoteModel = m; saveCfg(); log(`Modell der Remote: ${MODEL_NAMES[m]}`); }
+  renameForModel();
+}).catch(() => { /* egal */ });
 const bridge = new hap.Bridge(BRIDGE_NAME, hap.uuid.generate("moehrli.applehome.test.bridge"));
 bridge.getService(S.AccessoryInformation)
   .setCharacteristic(C.Manufacturer, "MOEHRLI").setCharacteristic(C.Model, "Home Bridge for Remote 3")
@@ -530,6 +547,12 @@ function pushInfo(force = false) {
 
 // ---------- Einrichtung auf der Remote (schlank – alles Weitere im Konfigurator) ----------
 // 0.9.16: Kopplungscode überall im Format der Home-App (1234-5678); hap-nodejs braucht intern 123-45-678
+// QR-Code der Kopplung als Bild (GIF, ca. 230 px) für die Einrichtung auf der Remote
+function qrDataUrl() {
+  const qr = require("qrcode-generator")(0, "M");
+  qr.addData(bridge.setupURI()); qr.make();
+  return qr.createDataURL(Math.max(4, Math.round(200 / qr.getModuleCount())), 4);
+}
 function pinShown() { return cfg.pin.replace(/\D/g, "").replace(/^(\d{4})(\d{4})$/, "$1-$2"); } // Funktion (nicht const): wird schon weiter oben gebraucht
 // 0.9.16: Update-Stand einmal holen, Text dann je Sprache (Einrichtung zeigte „Installed: …“ nur in einer Sprache)
 async function updateState() {
@@ -569,8 +592,16 @@ async function setupHandler(msg) {
     const per = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
     const fields = [{ id: "updInfo", label: A("version"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, updateText(u, l)])) } } }];
     if (upd.newer) fields.push({ id: "installUpdate", label: A("installNow"), field: { checkbox: { value: false } } });
+    // 0.9.19 (Issue 4): Wurde die Integration gelöscht und neu hinzugefügt (keine Neu-Konfiguration), sind Kopplung und
+    // Einstellungen noch da. Anbieten, neu zu beginnen – aber nie ungefragt, damit niemand seine Kopplung verliert.
+    const hasData = paired || !!cfg.apiKey || cfg.homeSwitches.length > 0 || cfg.expose.length > 0;
+    if (msg.reconfigure === false && hasData) fields.push({ id: "startOver", label: A("startOver"), field: { checkbox: { value: false } } });
     fields.push(
+      { id: "bridgeName", label: A("bridgeName"), field: { label: { value: A("bridgeNameText", { name: BRIDGE_NAME }) } } },
       { id: "code", label: A("code"), field: { label: { value: per((s) => `${pinShown()} · ${paired ? s("paired") : s("notPaired")}`) } } },
+      // 0.9.19 (Issue 4): QR-Code direkt in der Einrichtung – Labels sind Markdown, ![](data:…) wird als Bild gezeigt
+      ...(paired ? [] : [{ id: "qr", label: A("qrLabel"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `![QR](${qrDataUrl()})`])) } } }]),
+      ...(paired ? [] : [{ id: "pairHow", label: A("pairHow"), field: { label: { value: A("pairHowText", { name: BRIDGE_NAME }) } } }]), // 0.9.19 (Issue 4)
       { id: "web", label: A("web"), field: { label: { value: A("openBrowser", { url: webUrl() }) } } },
       { id: "webCode", label: per((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
       { id: "pin", label: per((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`), field: { text: { value: "" } } },
@@ -584,6 +615,7 @@ async function setupHandler(msg) {
   // Neustarts aufschieben, bis die Remote nach der Einrichtung die Entities abonniert hat (dann noch 3 s), höchstens 60 s.
   // Feste 8 s reichten nicht immer: wer die Entity-Auswahl genau dann bestätigt, fiel in den Neustart (Test-Labor 10.10.)
   setupBusyUntil = Date.now() + 60000;
+  if (v.startOver === true || v.startOver === "true") startOver(); // vor der PIN: danach wird neu verbunden
   // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.); leere PIN bleibt erlaubt (später im Konfigurator)
   if (String(v.pin || "").trim() && (await makeApiKey(String(v.pin).trim())) === false) {
     return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
@@ -629,6 +661,7 @@ async function makeApiKey(pin) {
     log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)");
     startLive();
     strom?.neuStarten(); // Stromsparen: jetzt auch „Display dunkel“ erkennen
+    renameForModel(); // Remote Two: Namen in der Integrationsliste anpassen
     if (cfg.bluetvOn === null) { // Blue TV erkennen → Zusatz einschalten (Geräte der Bridge ändern sich → Neustart)
       const f = await getFunctions(true);
       cfg.bluetvOn = !!f.bluetv; saveCfg();
@@ -640,6 +673,16 @@ async function makeApiKey(pin) {
     keyError.pin = /Anmeldung fehlgeschlagen.*Remote-API 40[13]/.test(e.message); // createKey(): Login mit der PIN abgelehnt (401/403)
     log("API-Schlüssel konnte nicht erzeugt werden:", e.message); return false;
   }
+}
+// 0.9.19: Neu beginnen (Einrichtung nach dem Löschen der Integration): Kopplung, Zugang, Schalter, Funktionen und Aktionen
+// zurücksetzen. Bleiben: Update-Link, Sprache, Stromsparen. Die Bridge muss danach in der Home-App neu hinzugefügt werden.
+function startOver() {
+  log("Neu beginnen: Kopplung und Einstellungen zurückgesetzt (gewählt bei der Einrichtung) → Neustart");
+  try { fs.rmSync(path.join(DIR, "hap"), { recursive: true, force: true }); } catch { /* egal */ }
+  Object.assign(cfg, { pin: newPin(), username: newMac(), apiKey: "", homeSwitches: [], actions: {}, links: {}, momentary: {}, expose: [],
+    webCode: "", bluetvOn: null, box: "" });
+  saveCfg();
+  setTimeout(restart, 1500); // wartet bis nach der Einrichtung (setupBusyUntil)
 }
 function resetPairing() {
   log("Kopplung zurückgesetzt (neuer Code/neue Bridge) → Neustart");
@@ -741,6 +784,42 @@ function page(file, req) {
   const html = fs.readFileSync(path.join(__dirname, "web", file), "utf8");
   return html.replace("/*TEXTS*/", `window.T = ${JSON.stringify(i18n.webTexts(WL))}; window.LANG = ${JSON.stringify(WL)};`).replace('<html lang="de">', `<html lang="${WL}">`);
 }
+// ---------- 0.9.19: Speichern (einzeln oder alles zusammen) – geben zurück, ob ein Neustart nötig ist ----------
+function applySwitches(input) {
+  let next = Math.max(0, ...cfg.homeSwitches.map((x) => x.n)) + 1;
+  const list = input.slice(0, 100).map((x) => ({ n: Number.isInteger(x.n) && x.n > 0 ? x.n : next++, name: String(x.name || "").trim().slice(0, 40) }))
+    .filter((x) => x.name);
+  const same = JSON.stringify(list) === JSON.stringify(cfg.homeSwitches);
+  const keep = new Set(list.map((x) => x.n));
+  for (const k of Object.keys(cfg.actions)) if (!keep.has(+k)) delete cfg.actions[k];
+  for (const k of Object.keys(cfg.links)) if (!keep.has(+k)) delete cfg.links[k];
+  for (const k of Object.keys(cfg.momentary)) if (!keep.has(+k)) delete cfg.momentary[k];
+  cfg.homeSwitches = list; saveCfg();
+  log(`Home-Schalter gespeichert (${list.length}): ${list.map((x) => x.name).join(", ") || "keine"}`);
+  return !same;
+}
+async function applyExpose(ids) {
+  const before = JSON.stringify(cfg.expose.map((f) => f.id));
+  const fns = (await getFunctions(true)).functions;
+  const keepOld = cfg.expose.filter((f) => ids.includes(f.id) && !fns.some((x) => x.id === f.id)); // gerade nicht lesbar → behalten
+  cfg.expose = [...fns.filter((f) => ids.includes(f.id)), ...keepOld].slice(0, 100);
+  saveCfg();
+  log(`Funktionen für Apple Home (${cfg.expose.length}): ${cfg.expose.map((f) => f.id).join(", ") || "keine"}`);
+  return JSON.stringify(cfg.expose.map((f) => f.id)) !== before;
+}
+function applySettings(b) {
+  let restartNeeded = false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(b.box || "") && b.box !== cfg.box) { cfg.box = b.box; try { adb?.close(); } catch { /* egal */ } adb = null; }
+  if (typeof b.updateUrl === "string") cfg.updateUrl = b.updateUrl.trim();
+  if (["ciao", "bonjour-hap", "avahi"].includes(b.advertiser) && b.advertiser !== cfg.advertiser) { cfg.advertiser = b.advertiser; restartNeeded = true; }
+  if ((b.lang === "auto" || i18n.LANGS.includes(b.lang)) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
+  if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
+  if (b.adDelay !== undefined && Number.isFinite(+b.adDelay)) cfg.adDelay = Math.min(30, Math.max(0, +b.adDelay));
+  if (typeof b.bluetvOn === "boolean" && b.bluetvOn !== BT) { cfg.bluetvOn = b.bluetvOn; restartNeeded = true; }
+  if (["normal", "aus"].includes(b.stromsparen) && b.stromsparen !== cfg.stromsparen) { cfg.stromsparen = b.stromsparen; strom?.neuStarten(); }
+  saveCfg(); log("Einstellungen gespeichert:", { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: cfg.bluetvOn, stromsparen: cfg.stromsparen });
+  return restartNeeded;
+}
 require("http").createServer(async (req, res) => {
   const u = new URL(req.url || "/", "http://x");
   const text = (s) => { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); res.end(s); };
@@ -796,43 +875,19 @@ require("http").createServer(async (req, res) => {
       log(`Aktion für „${homeSw[+b.n].name}“ gespeichert: ein = ${cfg.actions[+b.n].on || "nichts"}, aus = ${cfg.actions[+b.n].off || "nichts"}`);
       return json({ ok: true });
     }
-    if (u.pathname === "/api/switches" && Array.isArray(b.list)) {
-      let next = Math.max(0, ...cfg.homeSwitches.map((x) => x.n)) + 1;
-      const list = b.list.slice(0, 100).map((x) => ({ n: Number.isInteger(x.n) && x.n > 0 ? x.n : next++, name: String(x.name || "").trim().slice(0, 40) }))
-        .filter((x) => x.name);
-      const keep = new Set(list.map((x) => x.n));
-      for (const k of Object.keys(cfg.actions)) if (!keep.has(+k)) delete cfg.actions[k];
-      for (const k of Object.keys(cfg.links)) if (!keep.has(+k)) delete cfg.links[k];
-      for (const k of Object.keys(cfg.momentary)) if (!keep.has(+k)) delete cfg.momentary[k];
-      cfg.homeSwitches = list; saveCfg();
-      log(`Home-Schalter gespeichert (${list.length}): ${list.map((x) => x.name).join(", ") || "keine"} → Neustart`);
-      setTimeout(restart, 1500);
-      return json({ ok: true, restart: true });
+    // 0.9.19 (Issue 4): Schalter, Funktionen und Einstellungen gemeinsam speichern – EIN Neustart. Vorher startete jedes
+    // Speichern einzeln neu, und ungespeicherte Änderungen in den anderen Bereichen gingen verloren.
+    if (u.pathname === "/api/saveall") {
+      let r = false;
+      if (Array.isArray(b.list)) r = applySwitches(b.list) || r;
+      if (Array.isArray(b.ids)) r = (await applyExpose(b.ids)) || r;
+      if (b.settings && typeof b.settings === "object") r = applySettings(b.settings) || r;
+      if (r) { log("Gespeichert → Neustart"); setTimeout(restart, 1500); }
+      return json({ ok: true, restart: r });
     }
-    // 0.3.0: Auswahl der Blue-TV-Funktionen für Apple Home → Neustart (Geräte der Bridge ändern sich)
-    if (u.pathname === "/api/expose" && Array.isArray(b.ids)) {
-      const fns = (await getFunctions(true)).functions;
-      const keepOld = cfg.expose.filter((f) => b.ids.includes(f.id) && !fns.some((x) => x.id === f.id)); // gerade nicht lesbar → behalten
-      cfg.expose = [...fns.filter((f) => b.ids.includes(f.id)), ...keepOld].slice(0, 100);
-      saveCfg();
-      log(`Funktionen für Apple Home (${cfg.expose.length}): ${cfg.expose.map((f) => f.id).join(", ") || "keine"} → Neustart`);
-      setTimeout(restart, 1500);
-      return json({ ok: true, restart: true });
-    }
-    if (u.pathname === "/api/settings") {
-      let restartNeeded = false;
-      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(b.box || "") && b.box !== cfg.box) { cfg.box = b.box; try { adb?.close(); } catch { /* egal */ } adb = null; }
-      if (typeof b.updateUrl === "string") cfg.updateUrl = b.updateUrl.trim();
-      if (["ciao", "bonjour-hap", "avahi"].includes(b.advertiser) && b.advertiser !== cfg.advertiser) { cfg.advertiser = b.advertiser; restartNeeded = true; }
-      if ((b.lang === "auto" || i18n.LANGS.includes(b.lang)) && b.lang !== cfg.lang) { cfg.lang = b.lang; restartNeeded = true; }
-      if (typeof b.bluetvEntity === "string" && /^[\w.\-]+$/.test(b.bluetvEntity) && b.bluetvEntity !== cfg.bluetvEntity) { cfg.bluetvEntity = b.bluetvEntity; restartNeeded = true; }
-      if (b.adDelay !== undefined && Number.isFinite(+b.adDelay)) cfg.adDelay = Math.min(30, Math.max(0, +b.adDelay));
-      if (typeof b.bluetvOn === "boolean" && b.bluetvOn !== BT) { cfg.bluetvOn = b.bluetvOn; restartNeeded = true; }
-      if (["normal", "aus"].includes(b.stromsparen) && b.stromsparen !== cfg.stromsparen) { cfg.stromsparen = b.stromsparen; strom?.neuStarten(); }
-      saveCfg(); log("Einstellungen gespeichert:", { box: cfg.box, updateUrl: cfg.updateUrl, advertiser: cfg.advertiser, lang: cfg.lang, bluetvEntity: cfg.bluetvEntity, adDelay: cfg.adDelay, bluetvOn: cfg.bluetvOn, stromsparen: cfg.stromsparen });
-      if (restartNeeded) setTimeout(restart, 1500);
-      return json({ ok: true, restart: restartNeeded });
-    }
+    if (u.pathname === "/api/switches" && Array.isArray(b.list)) { const r = applySwitches(b.list); if (r) setTimeout(restart, 1500); return json({ ok: true, restart: r }); }
+    if (u.pathname === "/api/expose" && Array.isArray(b.ids)) { const r = await applyExpose(b.ids); if (r) setTimeout(restart, 1500); return json({ ok: true, restart: r }); }
+    if (u.pathname === "/api/settings") { const r = applySettings(b); if (r) setTimeout(restart, 1500); return json({ ok: true, restart: r }); }
     if (u.pathname === "/api/apikey") { const k = await makeApiKey(String(b.pin || "").trim()); return json({ ok: !!k, restart: k === "restart" }); }
     if (u.pathname === "/api/update") {
       try { const r = await installUpdate(); return json({ ok: true, ...r, restart: r.status === "installed" }); }
