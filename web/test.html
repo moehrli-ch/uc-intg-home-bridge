@@ -130,7 +130,7 @@
         <div id="pairState" class="sub"></div>
         <div class="code" id="code"></div>
         <div class="hint" data-t="pairHint"></div>
-        <div class="row" style="margin-top:10px"><button class="danger small" onclick="resetPairing()" data-t="resetPair"></button></div>
+        <div class="row" id="resetRow" style="margin-top:10px;display:none"><button class="danger small" onclick="resetPairing()" data-t="resetPair"></button></div>
       </div>
     </div>
   </section>
@@ -361,6 +361,7 @@ async function load(refresh) {
   } catch { $("status").textContent = t("unreachable"); return; }
   $("status").innerHTML = `<span class="dot ${S.paired ? "ok" : "warn"}"></span>${esc(S.paired ? t("paired") : t("notPaired"))} · ${esc(t("version"))} ${esc(S.version)} · ${esc(t("apiKey"))} ${esc(S.apiKey ? t("present") : t("missing"))}`;
   $("pairState").innerHTML = `<span class="dot ${S.paired ? "ok" : "warn"}"></span>${esc(S.paired ? t("paired") : t("notPaired"))}`;
+  $("resetRow").style.display = S.paired ? "" : "none"; // 0.9.24 (Issue 4): Kopplung zurücksetzen nur, wenn gekoppelt
   const d = S.pin.replace(/\D/g, ""); $("code").textContent = d.slice(0, 4) + "-" + d.slice(4);
   if (!$("qr").innerHTML) renderQr();
   if (!list) list = S.switches.map((s) => ({ n: s.n, name: s.name }));

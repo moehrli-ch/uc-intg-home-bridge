@@ -11,7 +11,7 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 
 ## Telepítés
 1. Töltsd le az `remote_home_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Webes konfigurátor → **Integrációk → Hozzáadás → Egyéni telepítése** → válaszd ki a fájlt.
+2. Webes konfigurátor → **Integrációk → + Új hozzáadása → Egyedi telepítése** → válaszd ki a fájlt.
 3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a Home Bridge beállítási oldalának címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
 
 ## Párosítás az Apple Otthonnal (egyszer)

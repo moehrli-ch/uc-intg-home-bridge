@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.25 – 2026-10-11
+- After the setup the plugin waits 10 s (was 3 s) before a needed restart, so the remote can finish loading the entities
+- No more renaming of the integration on the Remote Two (the name is "Home Bridge" on both models since 0.9.24)
+
+## 0.9.24 – 2026-10-11
+Beta feedback (Issue 4) – thanks!
+- **Setup in steps:** the first page shows what you need at the top (QR code, bridge name, PIN, settings page), special
+  cases below. Then the setup checks instead of finishing silently: no PIN → "PIN missing" step; not paired → "Pair with
+  Apple Home" step that repeats until the Home app has paired (or "Pair later")
+- General name **Home Bridge** in the integration list; the name in the Home app follows the model (Remote Two / Remote 3)
+  from the very first start
+- Adding the integration again after deleting it: **Start over** is now pre-selected, with a note that the old bridge has
+  to be removed in the Home app (only the Home app can do that)
+- The sensor shows a missing PIN; "Home: –" is gone (it was the last blue TV command from Apple Home and now only shows when
+  there was one)
+- "Reset pairing" on the settings page only shows when the bridge is paired
+- Cancelling the setup no longer delays restarts and updates
+
 ## 0.9.23 – 2026-10-10
 - Automatic updates from GitHub at most once per hour (GitHub allows 60 anonymous requests per hour for the whole home
   network); the Mac update server is still checked every 5 minutes

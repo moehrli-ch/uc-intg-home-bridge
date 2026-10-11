@@ -11,7 +11,7 @@ Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Appl
 
 ## Installatie
 1. Download `remote_home_bridge-v<versie>-aarch64.tar.gz` bij **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Webconfigurator → **Integraties → Toevoegen → Aangepaste installeren** → kies het bestand.
+2. Webconfigurator → **Integraties → + Nieuw toevoegen → Installeer eigen** → kies het bestand.
 3. De instelling afronden met **Volgende** – die toont de koppelcode en het adres van de instellingenpagina van Home Bridge. Updates komen automatisch van GitHub (vooraf ingesteld).
 
 ## Koppelen met Apple Woning (eenmalig)

@@ -93,22 +93,18 @@ const { Service: S, Characteristic: C } = hap;
 // 0.9.19 (Issue 4): Name nach Modell – auf der Remote Two hiess die Bridge sonst „… for Remote 3“. Das Modell wird beim Start
 // gelesen (/api/pub/version, ohne Schlüssel) und gemerkt; ein neues Modell gilt ab dem nächsten Start.
 const MODEL_NAMES = { UCR2: "Remote Two", UCR3: "Remote 3" };
-// Name in der Integrationsliste der Remote kommt aus driver.json („… for Remote 3“). Auf der Remote Two danach umbenennen.
-let renaming = false;
-async function renameForModel() {
-  if (cfg.remoteModel !== "UCR2" || !cfg.apiKey || cfg.renamedFor === "UCR2" || renaming) return;
-  renaming = true;
-  try {
-    const id = `${info.driver_id}.main`, name = Object.fromEntries(Object.keys(info.name || { en: 1 }).map((l) => [l, "Home Bridge for Remote Two"]));
-    await remote.renameInstance(cfg.apiKey, id, name);
-    cfg.renamedFor = "UCR2"; saveCfg(); log("Integration auf der Remote umbenannt: Home Bridge for Remote Two");
-  } catch (e) { log("Integration nicht umbenannt:", e.message); } finally { renaming = false; }
-}
-const BRIDGE_NAME = cfg.remoteModel === "UCR2" ? "Home Bridge for Remote Two" : info.name?.en || "Home Bridge for Remote 3";
-remote.remoteInfo("").then((r) => {
+// 0.9.25: Die Integration heisst seit 0.9.24 allgemein „Home Bridge“ → keine Umbenennung auf der Remote Two mehr (Test-Labor: 404 während der Erst-Einrichtung)
+// 0.9.24 (Issue 4): Bei einer neuen Installation ist das Modell beim Start noch unbekannt → Name passte erst nach einem Neustart
+// („Remote 3“ auf der Remote Two). Jetzt: allgemeiner Name, bis das Modell bekannt ist; publish() wartet bis zu 3 s darauf.
+const nameForModel = (m) => (MODEL_NAMES[m] ? `Home Bridge for ${MODEL_NAMES[m]}` : "Home Bridge");
+let BRIDGE_NAME = nameForModel(cfg.remoteModel);
+const modelKnown = remote.remoteInfo("").then((r) => {
   const m = String(r.model || "").toUpperCase();
   if (MODEL_NAMES[m] && m !== cfg.remoteModel) { cfg.remoteModel = m; saveCfg(); log(`Modell der Remote: ${MODEL_NAMES[m]}`); }
-  renameForModel();
+  if (!bridge._server && nameForModel(cfg.remoteModel) !== BRIDGE_NAME) { // noch nicht im Netz angekündigt → Namen anpassen
+    usedNames.delete(BRIDGE_NAME.toLowerCase()); BRIDGE_NAME = nameForModel(cfg.remoteModel); usedNames.add(BRIDGE_NAME.toLowerCase());
+    bridge.displayName = BRIDGE_NAME; bridge.getService(S.AccessoryInformation).setCharacteristic(C.Name, BRIDGE_NAME);
+  }
 }).catch(() => { /* egal */ });
 const bridge = new hap.Bridge(BRIDGE_NAME, hap.uuid.generate("moehrli.applehome.test.bridge"));
 bridge.getService(S.AccessoryInformation)
@@ -496,7 +492,8 @@ bridge.on("advertised", () => log(`Bridge im Netz angekündigt (${cfg.advertiser
 bridge.on("identify", (p, cb) => { log("Apple Home: Identifizieren", p ? "(gekoppelt)" : "(beim Hinzufügen)"); cb(); });
 
 let conns = 0;
-function publish() {
+async function publish() {
+  await Promise.race([modelKnown, new Promise((ok) => setTimeout(ok, 3000))]); // Name nach Modell (0.9.24)
   bridge.publish({ username: cfg.username, pincode: cfg.pin, port: HAP_PORT, category: hap.Categories.BRIDGE, advertiser: cfg.advertiser })
     .then(() => {
       paired = bridge._accessoryInfo?.paired?.() ?? false;
@@ -541,7 +538,8 @@ let infoText = "";
 // 0.9.5: force = immer senden – der Sensor wird erst nach dem Verbinden abonniert, sonst bliebe er leer (Test-Labor 04.10.)
 function pushInfo(force = false) {
   const st = (k) => i18n.t(i18n.SETUP, k, L);
-  const t = `${st("code")} ${pinShown()} · ${paired ? st("paired") : st("notPaired")} · Home: ${lastFromHome}`;
+  // 0.9.24 (Issue 4): fehlende PIN sichtbar; „Home: –“ (letzter Blue-TV-Befehl aus Apple Home) nur, wenn es einen gab
+  const t = `${st("code")} ${pinShown()} · ${paired ? st("paired") : st("notPaired")} · ${cfg.apiKey ? st("keyOk") : "⚠️ " + st("keyMissing")}${lastFromHome !== "–" ? ` · ${st("lastHome")}: ${lastFromHome}` : ""}`;
   if (t === infoText && !force) return;
   infoText = t;
   api.updateEntityAttributes(ID.info, { [uc.SensorAttributes.State]: uc.SensorStates.On, [uc.SensorAttributes.Value]: t });
@@ -587,39 +585,86 @@ function webUrl() {
   const ip = Object.values(require("os").networkInterfaces()).flat().find((x) => x && x.family === "IPv4" && !x.internal)?.address || "<Remote>";
   return `http://${ip}:${WEB_PORT}/`;
 }
+// 0.9.24 (Issue 4): Einrichtung in Schritten. Schritt 1 zeigt oben das Nötige (QR-Code, Bridge-Name, PIN, Einstellungsseite),
+// darunter die Sonderfälle. Danach wird geprüft statt still abgeschlossen: PIN fehlt → Schritt „PIN“, nicht gekoppelt →
+// Schritt „Koppeln“ (wiederholt sich, bis die Home-App gekoppelt hat oder „Später koppeln“ gewählt ist).
+const setupFlow = { skipPin: false, startedOver: false };
+const SA = (k, v) => i18n.all(i18n.SETUP, k, v);
+const SPER = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
+const qrField = () => ({ id: "qr", label: SA("qrLabel"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `![QR](${qrDataUrl()})`])) } } });
+const pinLabel = () => SPER((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`);
+function askStep(title, fields) { setupBusyUntil = Date.now() + 10 * 60000; return new uc.RequestUserInput(title, fields); } // solange ein Schritt offen ist: kein Neustart
+function stepPin() {
+  return askStep(SA("needPin"), [
+    { id: "pinInfo", label: SA("needPin"), field: { label: { value: SA("needPinText") } } },
+    { id: "pin2", label: pinLabel(), field: { text: { value: "" } } },
+    { id: "skipPin", label: SA("skipPin"), field: { checkbox: { value: false } } },
+  ]);
+}
+function stepPair(again) {
+  return askStep(SA("needPair"), [
+    ...(again ? [{ id: "notYet", label: SA("needPair"), field: { label: { value: SA("stillNotPaired") } } }] : []),
+    qrField(),
+    { id: "bridgeName", label: SA("bridgeName"), field: { label: { value: SA("bridgeNameText", { name: BRIDGE_NAME }) } } },
+    { id: "pairInfo", label: SA("pairHow"), field: { label: { value: SA("needPairText") } } },
+    { id: "code", label: SA("code"), field: { label: { value: SPER((s) => `${pinShown()} · ${s("notPaired")}`) } } },
+    { id: "skipPair", label: SA("skipPair"), field: { checkbox: { value: false } } },
+  ]);
+}
+function nextStep() {
+  if (!cfg.apiKey && !setupFlow.skipPin) return stepPin();
+  if (!paired && !setupFlow.startedOver) return stepPair(false); // nach „Neu beginnen“ erst nach dem Neustart koppeln (neuer Code)
+  setupBusyUntil = Date.now() + 60000; // Neustarts erst nach dem Abo der Remote (Issue 2), höchstens 60 s
+  return new uc.SetupComplete();
+}
+const isTrue = (x) => x === true || x === "true";
 async function setupHandler(msg) {
   if (msg instanceof uc.DriverSetupRequest) {
+    Object.assign(setupFlow, { skipPin: false, startedOver: false });
     const u = await updateState();
     const upd = { newer: !!u.version && updater.newer(u.version, info.version) };
-    const A = (k, v) => i18n.all(i18n.SETUP, k, v);
-    const per = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
-    const fields = [{ id: "updInfo", label: A("version"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, updateText(u, l)])) } } }];
-    if (upd.newer) fields.push({ id: "installUpdate", label: A("installNow"), field: { checkbox: { value: false } } });
     // 0.9.19 (Issue 4): Wurde die Integration gelöscht und neu hinzugefügt (keine Neu-Konfiguration), sind Kopplung und
-    // Einstellungen noch da. Anbieten, neu zu beginnen – aber nie ungefragt, damit niemand seine Kopplung verliert.
+    // Einstellungen noch da. 0.9.24: „Neu beginnen“ ist dann vorgewählt (Wunsch Tester), lässt sich aber abwählen.
     const hasData = paired || !!cfg.apiKey || cfg.homeSwitches.length > 0 || cfg.expose.length > 0;
-    if (msg.reconfigure === false && hasData) fields.push({ id: "startOver", label: A("startOver"), field: { checkbox: { value: false } } });
-    fields.push(
-      { id: "bridgeName", label: A("bridgeName"), field: { label: { value: A("bridgeNameText", { name: BRIDGE_NAME }) } } },
-      { id: "code", label: A("code"), field: { label: { value: per((s) => `${pinShown()} · ${paired ? s("paired") : s("notPaired")}`) } } },
-      // 0.9.19 (Issue 4): QR-Code direkt in der Einrichtung – Labels sind Markdown, ![](data:…) wird als Bild gezeigt
-      ...(paired ? [] : [{ id: "qr", label: A("qrLabel"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `![QR](${qrDataUrl()})`])) } } }]),
-      ...(paired ? [] : [{ id: "pairHow", label: A("pairHow"), field: { label: { value: A("pairHowText", { name: BRIDGE_NAME }) } } }]), // 0.9.19 (Issue 4)
-      { id: "web", label: A("web"), field: { label: { value: A("openBrowser", { url: webUrl() }) } } },
-      { id: "webCode", label: per((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
-      { id: "pin", label: per((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`), field: { text: { value: "" } } },
-      { id: "stromsparen", label: A("power"), field: { dropdown: { value: cfg.stromsparen === "aus" ? "aus" : "normal",
-        items: [{ id: "normal", label: A("powerOn") }, { id: "aus", label: A("powerOff") }] } } },
-    );
-    return new uc.RequestUserInput(A("title"), fields);
+    const fresh = msg.reconfigure === false && hasData;
+    const fields = [
+      ...(fresh ? [{ id: "startOver", label: SA("startOver"), field: { checkbox: { value: true } } },
+        { id: "startOverHome", label: SA("startOver"), field: { label: { value: SA("startOverHome") } } }] : []),
+      ...(paired ? [] : [qrField()]),
+      { id: "bridgeName", label: SA("bridgeName"), field: { label: { value: SA("bridgeNameText", { name: BRIDGE_NAME }) } } },
+      { id: "pin", label: pinLabel(), field: { text: { value: "" } } },
+      { id: "web", label: SA("web"), field: { label: { value: SA("openBrowser", { url: webUrl() }) } } },
+      // ab hier Sonderfälle
+      { id: "more", label: SA("more"), field: { label: { value: SA("moreText") } } },
+      { id: "code", label: SA("code"), field: { label: { value: SPER((s) => `${pinShown()} · ${paired ? s("paired") : s("notPaired")}`) } } },
+      ...(paired ? [] : [{ id: "pairHow", label: SA("pairHow"), field: { label: { value: SA("pairHowText", { name: BRIDGE_NAME }) } } }]),
+      { id: "updInfo", label: SA("version"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, updateText(u, l)])) } } },
+      ...(upd.newer ? [{ id: "installUpdate", label: SA("installNow"), field: { checkbox: { value: false } } }] : []),
+      { id: "webCode", label: SPER((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
+      { id: "stromsparen", label: SA("power"), field: { dropdown: { value: cfg.stromsparen === "aus" ? "aus" : "normal",
+        items: [{ id: "normal", label: SA("powerOn") }, { id: "aus", label: SA("powerOff") }] } } },
+    ];
+    return askStep(SA("title"), fields);
   }
+  if (msg instanceof uc.AbortDriverSetup) { setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 3000); log("Einrichtung abgebrochen"); return; } // offene Schritte blockieren keinen Neustart mehr
   if (!(msg instanceof uc.UserDataResponse)) return new uc.SetupError("OTHER");
   const v = msg.inputValues || {};
-  // Neustarts aufschieben, bis die Remote nach der Einrichtung die Entities abonniert hat (dann noch 3 s), höchstens 60 s.
-  // Feste 8 s reichten nicht immer: wer die Entity-Auswahl genau dann bestätigt, fiel in den Neustart (Test-Labor 10.10.)
-  setupBusyUntil = Date.now() + 60000;
-  if (v.startOver === true || v.startOver === "true") startOver(); // vor der PIN: danach wird neu verbunden
-  // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.); leere PIN bleibt erlaubt (später im Konfigurator)
+  // Schritt „PIN“
+  if ("skipPin" in v || "pin2" in v) {
+    const pin = String(v.pin2 || "").trim();
+    if (pin && (await makeApiKey(pin)) === false) return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
+    if (!pin && isTrue(v.skipPin)) { setupFlow.skipPin = true; log("Einrichtung: ohne Verbindung zur Remote weiter"); }
+    return nextStep();
+  }
+  // Schritt „Koppeln“
+  if ("skipPair" in v) {
+    if (paired) return nextStep();
+    if (isTrue(v.skipPair)) { log("Einrichtung: später koppeln"); setupBusyUntil = Date.now() + 60000; return new uc.SetupComplete(); }
+    return stepPair(true);
+  }
+  // Schritt 1
+  if (isTrue(v.startOver)) { startOver(); setupFlow.startedOver = true; } // vor der PIN: danach wird neu verbunden
+  // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.)
   if (String(v.pin || "").trim() && (await makeApiKey(String(v.pin).trim())) === false) {
     return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
   }
@@ -638,7 +683,7 @@ async function setupHandler(msg) {
       return new uc.SetupError("OTHER"); // Details im Plugin-Log
     }
   }
-  return new uc.SetupComplete();
+  return nextStep();
 }
 // 0.2.6: Zugangscode – nur als Hash gespeichert; Anmeldung = Cookie mit HMAC (gilt bis der Code geändert wird)
 function hashCode(code) {
@@ -668,10 +713,9 @@ async function makeApiKeyOnce(pin) {
   keyError.pin = false;
   try {
     cfg.apiKey = await remote.createKey(pin, log); saveCfg(); targetCache.at = 0; fnCache.at = 0;
-    log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)");
+    log("API-Schlüssel der Remote erzeugt ✅ (PIN nicht gespeichert)"); pushInfo(true);
     startLive();
     strom?.neuStarten(); // Stromsparen: jetzt auch „Display dunkel“ erkennen
-    renameForModel(); // Remote Two: Namen in der Integrationsliste anpassen
     if (cfg.bluetvOn === null) { // Blue TV erkennen → Zusatz einschalten (Geräte der Bridge ändern sich → Neustart)
       const f = await getFunctions(true);
       cfg.bluetvOn = !!f.bluetv; saveCfg();
@@ -764,8 +808,7 @@ setInterval(autoUpdate, 5 * 60000).unref();
 api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
 api.on(uc.Events.SubscribeEntities, (ids) => {
   if (!ids || ids.includes(ID.info)) pushInfo(true);
-  if (setupBusyUntil > Date.now()) setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 3000); // Einrichtung fertig (Issue 2)
-  renameForModel(); // 0.9.21: während der Einrichtung gibt es die Instanz noch nicht (404) → nach dem Abo nochmals
+  if (setupBusyUntil > Date.now()) setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 10000); // Einrichtung fertig (Issue 2); 0.9.25: 10 s statt 3 s, die Remote lädt danach noch Entities (Test-Labor)
 });
 // 0.9.7: Stromsparen statt eigener EnterStandby/ExitStandby-Handler. Bei „dunkel“ nur Takte seltener; bei „schlaf“ wird
 // NICHTS getrennt – die Apple-Home-Zentrale soll die Bridge erreichen, sobald die Remote wieder läuft.

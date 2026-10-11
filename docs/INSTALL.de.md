@@ -11,7 +11,7 @@ Bringt Aktivitäten, Makros und Schalter deiner Remote in **Apple Home** – ste
 
 ## Installation
 1. Datei `remote_home_bridge-v<Version>-aarch64.tar.gz` unter **Releases** herunterladen: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Web-Konfigurator der Remote → **Integrationen → Hinzufügen → Eigene installieren** → Datei wählen.
+2. Web-Konfigurator der Remote → **Integrationen → + Neu hinzufügen → Eigene installieren** → Datei wählen.
 3. Einrichtung mit **Weiter** abschliessen – sie zeigt den Kopplungscode und die Adresse der Einstellungsseite der Home Bridge. Updates kommen automatisch von GitHub (voreingestellt).
 
 ## Koppeln mit Apple Home (einmalig)

@@ -11,7 +11,7 @@ Bringer aktiviteter, makroer og kontakter fra din fjernbetjening ind i **Apple H
 
 ## Installation
 1. Hent `remote_home_bridge-v<version>-aarch64.tar.gz` under **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Webkonfigurator → **Integrationer → Tilføj → Installer brugerdefineret** → vælg filen.
+2. Webkonfigurator → **Integrationer → + Tilføj ny → Installer brugerdefineret** → vælg filen.
 3. Afslut opsætningen med **Næste** – den viser parringskoden og adressen på Home Bridge-indstillingssiden. Opdateringer kommer automatisk fra GitHub (forudindstillet).
 
 ## Par med Apple Hjem (én gang)

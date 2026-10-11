@@ -11,7 +11,7 @@ Przenosi aktywności, makra i przełączniki pilota do **Apple Dom** – sterowa
 
 ## Instalacja
 1. Pobierz `remote_home_bridge-v<wersja>-aarch64.tar.gz` z **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Konfigurator webowy → **Integracje → Dodaj → Zainstaluj własną** → wybierz plik.
+2. Konfigurator webowy (wyświetla się po angielsku) → **Integrations → + Add new → Install custom** → wybierz plik.
 3. Zakończ konfigurację przyciskiem **Dalej** – pokaże kod parowania i adres strony ustawień Home Bridge. Aktualizacje przychodzą automatycznie z GitHuba (ustawione domyślnie).
 
 ## Parowanie z Apple Dom (jednorazowo)

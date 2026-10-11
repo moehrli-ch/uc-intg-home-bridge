@@ -23,7 +23,7 @@ if [ $PUBLIC = 1 ]; then
     const fs = require("fs"); const [v] = process.argv.slice(1);
     const d = JSON.parse(fs.readFileSync("driver.json", "utf8"));
     d.driver_id = "remote_home_bridge"; d.version = v; // 0.9.2: vorher applehome_bridge (Rechts-Check: kein „Apple“ im Namen)
-    for (const l of Object.keys(d.name)) d.name[l] = "Home Bridge for Remote 3";
+    for (const l of Object.keys(d.name)) d.name[l] = "Home Bridge"; // 0.9.24 (Issue 4): allgemein, passt auf Remote Two und Remote 3
     d.release_date = new Date().toISOString().slice(0, 10);
     fs.writeFileSync("dist/pkg/driver.json", JSON.stringify(d, null, 2) + "\n");
     const p = JSON.parse(fs.readFileSync("package.json", "utf8")); p.name = "uc-intg-home-bridge"; p.version = v;

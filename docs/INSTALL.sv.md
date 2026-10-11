@@ -11,7 +11,7 @@ Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** 
 
 ## Installation
 1. Ladda ner `remote_home_bridge-v<version>-aarch64.tar.gz` under **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Webbkonfiguratorn → **Integrationer → Lägg till → Installera anpassad** → välj filen.
+2. Webbkonfiguratorn (visas på engelska) → **Integrations → + Add new → Install custom** → välj filen.
 3. Slutför inställningen med **Nästa** – den visar parkopplingskoden och adressen till Home Bridge-inställningssidan. Uppdateringar kommer automatiskt från GitHub (förinställt).
 
 ## Para med Apple Hem (en gång)

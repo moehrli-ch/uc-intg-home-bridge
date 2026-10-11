@@ -11,7 +11,7 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 
 ## Installation
 1. Télécharger `remote_home_bridge-v<version>-aarch64.tar.gz` sous **Releases** : https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Configurateur web → **Intégrations → Ajouter → Installer une intégration personnalisée** → choisir le fichier.
+2. Configurateur web → **Intégrations → + Ajouter nouveau → Installer un custom** → choisir le fichier.
 3. Terminer la configuration avec **Suivant** – elle affiche le code d'appairage et l'adresse de la page de réglages Home Bridge. Les mises à jour viennent automatiquement de GitHub (préréglé).
 
 ## Associer à Apple Maison (une fois)
@@ -22,7 +22,7 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 Page de réglages Home Bridge → **Réglages** → saisir le **PIN du configurateur web** (code chiffré, affiché sur la télécommande sous Réglages → Configurateur web) → **Connecter à la télécommande** (une fois, le PIN n'est pas enregistré). Puis cocher activités, macros et interrupteurs sous **Fonctions** → **Tout enregistrer**. Vos propres interrupteurs pour les touches se créent sous **Interrupteurs**.
 
 ## Mises à jour
-Page de réglages Home Bridge → **Réglages** → **Installer la mise à jour** (ou sur la télécommande : intégration → lancer la configuration → cocher « Installer la mise à jour »). **Ne jamais réimporter** – sinon l'appairage avec Apple Maison est perdu.
+Page de réglages Home Bridge → **Réglages** → **Installer la mise à jour** (ou sur la télécommande : intégration → démarrer la configuration → cocher « Installer la mise à jour »). **Ne jamais réimporter** – sinon l'appairage avec Apple Maison est perdu.
 
 ## Signaler un problème
 Page de réglages Home Bridge → **Réglages** → enregistrer **Diagnostic pour rapport de bug** (sans données d'appairage, code, PIN, clé ni adresses IP), ouvrir une issue sur GitHub et joindre le fichier.

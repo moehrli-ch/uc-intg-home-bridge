@@ -11,7 +11,7 @@ Leva atividades, macros e interruptores do comando para a **Apple Casa** – con
 
 ## Instalação
 1. Transferir `remote_home_bridge-v<versão>-aarch64.tar.gz` em **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Configurador web → **Integrações → Adicionar → Instalar personalizada** → escolher o ficheiro.
+2. Configurador web (aparece em inglês) → **Integrations → + Add new → Install custom** → escolher o ficheiro.
 3. Concluir a configuração com **Seguinte** – mostra o código de emparelhamento e o endereço da página de definições da Home Bridge. As atualizações chegam automaticamente do GitHub (predefinido).
 
 ## Emparelhar com a Apple Casa (uma vez)

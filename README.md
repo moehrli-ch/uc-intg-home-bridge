@@ -47,7 +47,7 @@ You work in **three places** – each step says where:
 - 📱 **Home app** on your iPhone
 
 1. Download `remote_home_bridge-v<version>-aarch64.tar.gz` from the [Releases](../../releases).
-2. 🟦 **Integrations → Add new → Install custom** → choose the file → the setup opens.
+2. 🟦 **Integrations → + Add new → Install custom** → choose the file → the setup opens.
 3. 🟦 Setup: it shows the bridge name, the **pairing code** and the address of the Home Bridge settings page. Optional: enter the
    **web configurator PIN** (number code, shown on the remote under *Settings → Web configurator*) – then the plugin
    connects to the remote right away. Click *Next* and pick the entities you want on the remote.
@@ -136,7 +136,7 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 **Installation** – du arbeitest an drei Orten: 🟦 **Web-Konfigurator der Remote** (die normale UC-Seite, `http://<IP der Remote>`),
 🟩 **Einstellungsseite der Home Bridge** (dieselbe Adresse mit **`:9561`** – nicht im UC-Web-Konfigurator zu finden) und 📱 **Home-App**.
 1. Paket aus den [Releases](../../releases) laden.
-2. 🟦 *Integrationen → Hinzufügen → Eigene installieren* → Datei wählen → Einrichtung. Dort stehen Bridge-Name, **Kopplungscode** und
+2. 🟦 *Integrationen → + Neu hinzufügen → Eigene installieren* → Datei wählen → Einrichtung. Dort stehen Bridge-Name, **Kopplungscode** und
    Konfigurator-Adresse; optional gleich die **PIN des Web-Konfigurators** eingeben (Zahlencode, steht auf der Remote unter
    *Einstellungen → Web-Konfigurator*).
 3. 📱 Home-App → **+ → Gerät hinzufügen** → **QR-Code** scannen (🟩 Reiter **Kopplung**) oder Code eintippen → *Trotzdem hinzufügen*.

@@ -37,20 +37,25 @@ const setupForm = (reconfigure) => new Promise((ok, no) => {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`);
   const tm = setTimeout(() => { ws.close(); no(new Error("kein Formular")); }, 15000);
   ws.on("open", () => ws.send(JSON.stringify({ kind: "req", id: 1, msg: "setup_driver", msg_data: { reconfigure, setup_data: {} } })));
-  ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.close(); ok(Object.assign(s.map((x) => x.id), { raw: s })); } });
+  ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.send(JSON.stringify({ kind: "event", msg: "abort_driver_setup", msg_data: { error: "USER_ABORT" } })); setTimeout(() => ws.close(), 200); ok(Object.assign(s.map((x) => x.id), { raw: s })); } });
 });
 const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
-  const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1;
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1; const steps = [];
   const send = (msg, data) => ws.send(JSON.stringify({ kind: "req", id: id++, msg, msg_data: data }));
   // subscribe: wie die Remote nach der Einrichtung die Entities abonnieren (gibt den aufgeschobenen Neustart frei)
-  const done = (r) => { clearTimeout(tm); if (subscribe && r.state === "OK") { send("subscribe_events", { entity_ids: ["applehome_info"] }); setTimeout(() => { ws.close(); ok(r); }, 300); } else { ws.close(); ok(r); } };
+  const done = (r) => { r.steps = steps; clearTimeout(tm); if (subscribe && r.state === "OK") { send("subscribe_events", { entity_ids: ["applehome_info"] }); setTimeout(() => { ws.close(); ok(r); }, 300); } else { ws.close(); ok(r); } };
   const tm = setTimeout(() => { ws.close(); no(new Error("Einrichtung antwortet nicht")); }, 15000);
   ws.on("open", () => send("setup_driver", { reconfigure: true, setup_data: {} }));
   ws.on("message", (m) => {
     const j = JSON.parse(m);
     if (j.msg !== "driver_setup_change") return;
-    if (j.msg_data?.require_user_action) send("set_driver_user_data", { input_values: { pin } });
+    const ids = (j.msg_data?.require_user_action?.input?.settings || []).map((x) => x.id);
+    if (j.msg_data?.require_user_action) steps.push(ids.includes("skipPin") ? "pin" : ids.includes("skipPair") ? "pair" : "start");
+    // 0.9.24: Einrichtung in Schritten – Schritt „PIN“ ohne PIN überspringen, Schritt „Koppeln“ mit „Später koppeln“
+    if (ids.includes("skipPin")) send("set_driver_user_data", { input_values: { pin2: "", skipPin: "true" } });
+    else if (ids.includes("skipPair")) send("set_driver_user_data", { input_values: { skipPair: steps.filter((x) => x === "pair").length > 1 ? "true" : "false" } });
+    else if (j.msg_data?.require_user_action) send("set_driver_user_data", { input_values: { pin } });
     else if (j.msg_data?.state === "OK" || j.msg_data?.state === "ERROR") done(j.msg_data);
   });
   ws.on("error", no);
@@ -65,14 +70,18 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const form0 = await setupForm(true);
   check(form0.includes("qr") && form0.includes("pairHow") && form0.includes("bridgeName"), `Einrichtung vor dem Koppeln: QR-Code, Kopplungsanleitung, Bridge-Name (Issue 4)`);
   const gif = Buffer.from((JSON.stringify(form0.raw).match(/data:image\/gif;base64,([A-Za-z0-9+/=]+)/) || [])[1] || "", "base64");
+  check(form0.indexOf("qr") < form0.indexOf("pin") && form0.indexOf("pin") < form0.indexOf("more") && form0.indexOf("more") < form0.indexOf("stromsparen"), `Einrichtung: QR, Name, PIN oben, Sonderfälle unten (Issue 4) [${form0.join(",")}]`);
+  const noPin = await setupWith("");
+  check(noPin.steps[1] === "pin" && noPin.state === "OK", `ohne PIN → Schritt „PIN fehlt“ statt stillem Abschluss (Issue 4) [${noPin.steps}]`);
   check(gif.length > 10 && gif.readUInt16LE(6) >= 260, `QR-Bild mit weisser Ruhezone (${gif.length > 10 ? gif.readUInt16LE(6) : 0} px, Test-Labor 0.9.20)`);
   // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
   // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
   let t0 = await startOf();
   const good = await setupWith("0000");
+  check(good.state === "OK" && good.steps.filter((x) => x === "pair").length === 2, `Einrichtung in Schritten: nicht gekoppelt → Schritt „Koppeln“ wiederholt, „Später koppeln“ schliesst ab (Issue 4) [${good.steps}]`);
   await sleep(4000); // Entity-Auswahl auf der Remote dauert – so lange darf kein Neustart kommen
   const stillSame = Math.abs((await startOf()) - t0) < 1500;
-  await setupWith("", true); // Remote abonniert die Entities → Neustart nach 3 s
+  await setupWith("", true); // Remote abonniert die Entities → Neustart nach 10 s
   check(good.state === "OK" && stillSame, `Einrichtung mit PIN schliesst ab, bevor das Plugin neu startet (Issue 2) [${good.state}]`);
   await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");

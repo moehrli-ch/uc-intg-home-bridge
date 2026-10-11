@@ -1,20 +1,20 @@
 {
   "driver_id": "remote_home_bridge",
-  "version": "0.9.23",
+  "version": "0.9.25",
   "min_core_api": "0.20.0",
   "name": {
-    "de": "Home Bridge for Remote 3",
-    "en": "Home Bridge for Remote 3",
-    "fr": "Home Bridge for Remote 3",
-    "it": "Home Bridge for Remote 3",
-    "es": "Home Bridge for Remote 3",
-    "nl": "Home Bridge for Remote 3",
-    "da": "Home Bridge for Remote 3",
-    "sv": "Home Bridge for Remote 3",
-    "no": "Home Bridge for Remote 3",
-    "pl": "Home Bridge for Remote 3",
-    "pt": "Home Bridge for Remote 3",
-    "hu": "Home Bridge for Remote 3"
+    "de": "Home Bridge",
+    "en": "Home Bridge",
+    "fr": "Home Bridge",
+    "it": "Home Bridge",
+    "es": "Home Bridge",
+    "nl": "Home Bridge",
+    "da": "Home Bridge",
+    "sv": "Home Bridge",
+    "no": "Home Bridge",
+    "pl": "Home Bridge",
+    "pt": "Home Bridge",
+    "hu": "Home Bridge"
   },
   "icon": "uc:home",
   "description": {
