@@ -12,7 +12,7 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 ## Telepítés
 1. Töltsd le az `remote_home_bridge-v<verzió>-aarch64.tar.gz` fájlt a **Releases** oldalról: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webes konfigurátor → **Integrációk → + Új hozzáadása → Egyedi telepítése** → válaszd ki a fájlt.
-3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a Home Bridge beállítási oldalának címét. A frissítések automatikusan érkeznek a GitHubról (alapbeállítás).
+3. Fejezd be a beállítást a **Tovább** gombbal – megjeleníti a párosító kódot és a Home Bridge beállítási oldalának címét.
 
 ## Párosítás az Apple Otthonnal (egyszer)
 1. iPhone: Otthon app → **+ → Kiegészítő hozzáadása** → olvasd be a **QR-kódot**. Megjelenik a távirányító beállításában és a **Home Bridge beállítási oldalán** (`http://<a távirányító IP-címe>:9561` – ugyanaz a cím, mint a távirányító webes konfigurátoráé, `:9561`-gyel) a **Párosítás** résznél.
@@ -22,7 +22,11 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 A Home Bridge beállítási oldala → **Beállítások** → add meg: **A webes konfigurátor PIN-kódja** (számkód, a távirányítón: Beállítások → Webes konfigurátor) → **Csatlakozás a távirányítóhoz** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Összes mentése**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
 
 ## Frissítések
-A Home Bridge beállítási oldala → **Beállítások** → **Frissítés telepítése** (vagy a távirányítón: integráció → beállítás indítása → „Frissítés telepítése most”). **Soha ne töltsd fel újra** – különben megszűnik a párosítás az Apple Otthonnal.
+**A távirányító 2.9.3-as vagy újabb firmware-je** (jelenleg béta firmware – webes konfigurátor → **Beállítások → Általános → Szoftverfrissítés → Béta frissítések**): webes konfigurátor → **Integrációk → + Új hozzáadása → Egyedi telepítése** → válaszd ki az új csomagot → jelöld be: **„A telepített integráció frissítése”**. A beállítások és a párosítás megmaradnak.
+
+**Régebbi firmware** (e jelölőnégyzet nélkül): vagy előbb frissítsd a távirányító firmware-jét, **vagy** töröld az integrációt és telepítsd újra. Ekkor mindent újra be kell állítani: távolítsd el a hidat az Otthon appban (híd → beállítások → Híd eltávolítása), párosítsd újra a QR-kóddal, a beállítási oldalon válaszd ki újra a kapcsolókat és funkciókat, és hozd létre újra az automatizálásokat az Otthon appban.
+
+Az automatikus frissítések akkor jönnek, amikor a projekt nyilvános lesz.
 
 ## Hiba bejelentése
 A Home Bridge beállítási oldala → **Beállítások** → mentsd: **Diagnosztika hibajelentéshez** (párosítási adatok, kód, PIN, kulcs és IP-címek nélkül), nyiss egy issue-t a GitHubon, és csatold a fájlt.

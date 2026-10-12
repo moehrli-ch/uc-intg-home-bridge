@@ -12,7 +12,7 @@ Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** 
 ## Installation
 1. Ladda ner `remote_home_bridge-v<version>-aarch64.tar.gz` under **Releases**: https://github.com/moehrli-ch/uc-intg-home-bridge/releases
 2. Webbkonfiguratorn (visas på engelska) → **Integrations → + Add new → Install custom** → välj filen.
-3. Slutför inställningen med **Nästa** – den visar parkopplingskoden och adressen till Home Bridge-inställningssidan. Uppdateringar kommer automatiskt från GitHub (förinställt).
+3. Slutför inställningen med **Nästa** – den visar parkopplingskoden och adressen till Home Bridge-inställningssidan.
 
 ## Para med Apple Hem (en gång)
 1. iPhone: Hem-appen → **+ → Lägg till tillbehör** → skanna **QR-koden**. Den visas i inställningen på fjärrkontrollen och på **Home Bridge-inställningssidan** (`http://<IP till din fjärrkontroll>:9561` – samma adress som fjärrkontrollens webbkonfigurator, med `:9561`) under **Parkoppling**.
@@ -22,7 +22,11 @@ Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** 
 Home Bridge-inställningssidan → **Inställningar** → ange **Webbkonfiguratorns PIN** (sifferkod, visas på fjärrkontrollen under Inställningar → Webbkonfigurator) → **Anslut till fjärrkontrollen** (en gång, PIN sparas inte). Kryssa sedan i aktiviteter, makron och brytare under **Funktioner** → **Spara allt**. Egna brytare för knapparna skapar du under **Brytare**.
 
 ## Uppdateringar
-Home Bridge-inställningssidan → **Inställningar** → **Installera uppdatering** (eller på fjärrkontrollen: integration → starta inställning → kryssa i "Installera uppdateringen nu"). **Ladda aldrig upp igen** – då förloras parkopplingen med Apple Hem.
+**Fjärrkontrollens firmware 2.9.3 eller nyare** (just nu betafirmware – webbkonfiguratorn, på engelska → **Settings → General → Software update → Beta updates**): webbkonfiguratorn (visas på engelska) → **Integrations → + Add new → Install custom** → välj det nya paketet → kryssa i **"Update installed integration"**. Inställningar och parkoppling behålls.
+
+**Äldre firmware** (utan detta kryss): uppdatera antingen först fjärrkontrollens firmware, **eller** ta bort integrationen och installera den igen. Då måste du ställa in allt igen: ta bort bryggan i Hem-appen (brygga → inställningar → Ta bort brygga), parkoppla igen med QR-koden, välj brytare och funktioner igen på inställningssidan och skapa automationerna i Hem-appen igen.
+
+Automatiska uppdateringar kommer när projektet blir offentligt.
 
 ## Rapportera ett problem
 Home Bridge-inställningssidan → **Inställningar** → spara **Diagnostik för felrapport** (utan parkopplingsdata, kod, PIN, nyckel eller IP-adresser), öppna ett issue på GitHub och bifoga filen.

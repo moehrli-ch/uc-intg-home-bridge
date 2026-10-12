@@ -15,7 +15,7 @@
  *  - Blue TV ist ein Zusatz (cfg.bluetvOn): nur wer das Blue-TV-Plugin hat, bekommt Tasten/Sensoren/Box-Tasten (Wunsch
  *    User 03.10.: „praktisch niemand hat Blue TV“ → das Plugin muss auch ohne Blue TV nützlich sein)
  * Alles in den 12 Sprachen der Remote (src/i18n.js). Konfigurator: http://<Remote>:9561/ · Protokoll: /log
- * Updates nur per Selbst-Update (driver.js = Loader); neu hochladen löscht den Konfig-Ordner = Kopplung.
+ * Updates per Selbst-Update (driver.js = Loader) oder ab Firmware 2.9.3 per Hochladen mit „Installierte Integration aktualisieren“; Löschen + neu hochladen löscht den Konfig-Ordner = Kopplung.
  */
 // Der von der Remote gestartete Prozess wird zur Überwachung, das Plugin läuft als Kind (Neustart nach Update)
 if (require("./src/supervisor").takeOver()) return;

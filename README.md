@@ -29,7 +29,7 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
 - Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
   updates, log; optional access code.
 - 12 languages (de, en, fr, it, es, nl, da, sv, no, pl, pt, hu) – follows the language of the remote automatically.
-- Self-update from GitHub releases (incl. beta pre-releases) – the pairing is kept. Diagnostics file for bug reports.
+- Updates keep the pairing: upload with "Update installed integration" (firmware 2.9.3+) or self-update from GitHub releases (incl. beta pre-releases). Diagnostics file for bug reports.
 
 ## Requirements
 
@@ -60,8 +60,10 @@ You work in **three places** – each step says where:
 
 Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI-HILFE.md#prompt-to-copy-english)
 
-> ⚠️ Install only once. **Never re-upload a new version** – the remote deletes the integration's data and with it the
-> pairing. New versions come via self-update (Home Bridge settings page → Settings → *Install update*).
+> ⚠️ **New version – remote firmware 2.9.3 or newer** (currently beta firmware): upload the new package the same way and
+> tick **"Update installed integration"** – settings and pairing stay. **Older firmware:** update the remote first, **or**
+> delete the integration and install it again – then remove the bridge in the Home app, pair again with the QR code and
+> choose switches and functions again. Details: [docs/INSTALL.en.md](docs/INSTALL.en.md#updates).
 
 ## Examples for Apple Home automations
 
@@ -145,7 +147,10 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 
 Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/KI-HILFE.md)
 
-**Wichtig:** Nur einmal installieren, danach nur noch per Selbst-Update – neu hochladen löscht die Kopplung.
+**Neue Version – Remote-Firmware ab 2.9.3** (zurzeit Beta-Firmware): das neue Paket gleich hochladen und **„Installierte
+Integration aktualisieren“** ankreuzen – Einstellungen und Kopplung bleiben. **Ältere Firmware:** zuerst die Remote aktualisieren
+**oder** die Integration löschen und neu installieren – dann in der Home-App die Bridge entfernen, mit dem QR-Code neu koppeln
+und Schalter und Funktionen neu wählen. Details: [docs/INSTALL.de.md](docs/INSTALL.de.md#updates).
 Die Bridge antwortet nur, wenn die Remote wach ist oder im Dock liegt. Im Tiefschlaf zeigt die Home-App „Antwortet nicht“,
 und Siri kann diese Geräte nicht schalten. Tipp: Remote ins Dock legen, wenn Automationen und Siri immer gehen sollen.
 

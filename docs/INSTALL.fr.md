@@ -11,8 +11,8 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 
 ## Installation
 1. Télécharger `remote_home_bridge-v<version>-aarch64.tar.gz` sous **Releases** : https://github.com/moehrli-ch/uc-intg-home-bridge/releases
-2. Configurateur web → **Intégrations → + Ajouter nouveau → Installer un custom** → choisir le fichier.
-3. Terminer la configuration avec **Suivant** – elle affiche le code d'appairage et l'adresse de la page de réglages Home Bridge. Les mises à jour viennent automatiquement de GitHub (préréglé).
+2. Configurateur web → **Intégrations → + Ajouter nouveau → Installer une intégration personnalisée** (ou « Installer un custom ») → choisir le fichier.
+3. Terminer la configuration avec **Suivant** – elle affiche le code d'appairage et l'adresse de la page de réglages Home Bridge.
 
 ## Associer à Apple Maison (une fois)
 1. iPhone : app Maison → **+ → Ajouter un accessoire** → scanner le **code QR**. Il s'affiche dans la configuration sur la télécommande et sur la **page de réglages Home Bridge** (`http://<IP de votre télécommande>:9561` – la même adresse que le configurateur web de la télécommande, avec `:9561`), rubrique **Appairage**.
@@ -22,7 +22,11 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 Page de réglages Home Bridge → **Réglages** → saisir le **PIN du configurateur web** (code chiffré, affiché sur la télécommande sous Réglages → Configurateur web) → **Connecter à la télécommande** (une fois, le PIN n'est pas enregistré). Puis cocher activités, macros et interrupteurs sous **Fonctions** → **Tout enregistrer**. Vos propres interrupteurs pour les touches se créent sous **Interrupteurs**.
 
 ## Mises à jour
-Page de réglages Home Bridge → **Réglages** → **Installer la mise à jour** (ou sur la télécommande : intégration → démarrer la configuration → cocher « Installer la mise à jour »). **Ne jamais réimporter** – sinon l'appairage avec Apple Maison est perdu.
+**Firmware de la télécommande 2.9.3 ou plus récent** (actuellement firmware bêta – configurateur web → **Paramètres → Général → Mise à jour logicielle → Mises à jour beta**) : configurateur web → **Intégrations → + Ajouter nouveau → Installer une intégration personnalisée** (ou « Installer un custom ») → choisir le nouveau paquet → cocher **« Mise à jour de l'intégration installée »**. Les réglages et l'appairage sont conservés.
+
+**Firmware plus ancien** (sans cette case) : soit mettre d'abord à jour le firmware de la télécommande, **soit** supprimer l'intégration et la réinstaller. Il faut alors tout refaire : supprimer le pont dans l'app Maison (pont → réglages → Supprimer le pont), appairer à nouveau avec le code QR, choisir à nouveau interrupteurs et fonctions sur la page de réglages et recréer les automatisations dans l'app Maison.
+
+Les mises à jour automatiques viendront quand le projet sera public.
 
 ## Signaler un problème
 Page de réglages Home Bridge → **Réglages** → enregistrer **Diagnostic pour rapport de bug** (sans données d'appairage, code, PIN, clé ni adresses IP), ouvrir une issue sur GitHub et joindre le fichier.

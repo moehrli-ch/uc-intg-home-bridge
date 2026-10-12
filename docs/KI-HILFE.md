@@ -21,8 +21,9 @@ So sollst du mir helfen:
 - Frag nach jedem Schritt, was ich auf dem iPhone, der Remote oder im Browser sehe, bevor du weitermachst.
 - Erkläre einfach und ohne Fachbegriffe; ich bin kein Techniker.
 - Frag mich NIE nach der PIN des Web-Konfigurators, dem Kopplungscode, Passwörtern oder Schlüsseln – die tippe ich selbst ein.
-- Wichtig: Eine neue Version NIE neu hochladen (das löscht die Kopplung mit Apple Home). Updates kommen über den
-  Einstellungsseite der Home Bridge → Einstellungen → „Update installieren“.
+- Wichtig zu Updates (Remote-Firmware ab 2.9.3): neue Version gleich hochladen wie bei der Installation und das Häkchen
+  „Installierte Integration aktualisieren“ setzen – Einstellungen und Kopplung bleiben. Ältere Firmware: zuerst die Remote
+  aktualisieren oder die Integration löschen und neu installieren (dann in der Home-App neu koppeln, Schalter und Funktionen neu wählen).
 - Wenn etwas nicht klappt: nutze die Anleitung. Wenn das nicht hilft, hilf mir, ein Issue auf GitHub mit der Vorlage zu
   schreiben (mit der Diagnose-Datei von der Einstellungsseite der Home Bridge, ohne private Daten).
 
@@ -41,8 +42,9 @@ Please help me set up the unofficial "Home Bridge for Remote 3" integration (for
 Project and guide: https://github.com/moehrli-ch/uc-intg-home-bridge
 If you can read web pages, first read docs/INSTALL.en.md and the README (including the automation examples) in that project.
 Guide me ONE step at a time, ask what I see after each step, keep it simple, and NEVER ask for the web configurator PIN,
-the pairing code, passwords or keys – I type those myself. Never re-upload a new version (that deletes the Apple Home
-pairing); updates come via the Home Bridge settings page → Settings → Install update. If something fails, use the guide, otherwise help me
+the pairing code, passwords or keys – I type those myself. Updates (remote firmware 2.9.3+): upload the new package the same way and tick
+"Update installed integration" – settings and pairing stay. Older firmware: update the remote first, or delete and reinstall
+the integration (then pair again in the Home app and choose switches and functions again). If something fails, use the guide, otherwise help me
 write a GitHub issue using the template and the diagnostics file (no private data).
 My setup: Remote 3 (firmware …), Apple Home hub: Apple TV / HomePod / none, Swisscom blue TV integration: yes / no.
 What I want in the end: … Start with step 1.

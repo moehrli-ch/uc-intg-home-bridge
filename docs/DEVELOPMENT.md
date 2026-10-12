@@ -102,8 +102,11 @@ No real remote, iPhone or internet access is needed.
 
 Users install the package once ("Install custom" in the web configurator). After that the integration updates itself
 (configurator → Settings → *Install update*): `src/updater.js` downloads the release asset, checks the SHA-256, unpacks
-it into the config folder and restarts (exit 75). Re-uploading a package through the web configurator deletes the
-config folder and with it the HomeKit pairing – the guides warn about this.
+it into the config folder and restarts (exit 75). From firmware 2.9.3 users can also upload a new package with "Update
+installed integration" (`POST /api/intg/install?update=true`): only the program folder is replaced, the config folder
+(HomeKit pairing in `hap/`) stays. The loader then starts the newer of the bundled and the self-updated version, so an
+older package uploaded this way does not win against a newer one in `updates/`. Deleting the integration and
+uploading again without the tick loses the pairing.
 
 ## Decisions and limits
 
