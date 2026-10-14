@@ -2,6 +2,8 @@
 
 *Uofficiel – ikke lavet af Unfolded Circle, ikke HomeKit-certificeret. Status: beta.*
 
+> ℹ️ **Afhængigt af firmwaren hedder menuer og knapper lidt anderledes eller mangler.** Kontrolleret med firmware 2.8.4 og nyere. Kendt: fluebenet "Opdater installeret integration" findes først fra 2.9.3; på smalle skærme er "+ Tilføj ny" kun "+". Finder du ikke et navn? Se firmwaren efter (webkonfigurator → **indstillinger → Generelt → Softwareopdatering**) og skriv den i issuet.
+
 Bringer aktiviteter, makroer og kontakter fra din fjernbetjening ind i **Apple Hjem** – styres med Siri, Hjem-appen og automatiseringer, begge veje. Eksempel: **pause → lyset tændes**, så vejen til toilettet er oplyst.
 
 ## Forudsætninger

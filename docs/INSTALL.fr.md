@@ -2,6 +2,8 @@
 
 *Non officiel – pas réalisé par Unfolded Circle, non certifié HomeKit. Statut : bêta.*
 
+> ℹ️ **Selon le firmware, les menus et boutons peuvent s'appeler un peu autrement ou manquer.** Vérifié avec le firmware 2.8.4 et plus récent. Connu : la case « Mise à jour de l'intégration installée » n'existe qu'à partir de 2.9.3 ; sur écran étroit, « + Ajouter nouveau » n'est qu'un « + » ; le bouton s'appelle « Installer une intégration personnalisée » ou, sur un firmware plus ancien, « Installer un custom ». Un nom introuvable ? Noter le firmware (configurateur web → **Paramètres → Général → Mise à jour logicielle**) et l'indiquer dans l'issue.
+
 Amène les activités, macros et interrupteurs de votre télécommande dans **Apple Maison** – pilotables avec Siri, l'app Maison et des automatisations, dans les deux sens. Exemple : **pause → lumière allumée**, pour un chemin éclairé vers les toilettes.
 
 ## Prérequis

@@ -2,6 +2,8 @@
 
 *Inoffiziell – nicht von Unfolded Circle, nicht HomeKit-zertifiziert. Status: Beta.*
 
+> ℹ️ **Je nach Firmware heissen Menüs und Knöpfe etwas anders oder fehlen.** Geprüft mit Firmware 2.8.4 und neuer. Bekannt: das Häkchen „Installierte Integration aktualisieren“ gibt es erst ab 2.9.3; statt „+ Neu hinzufügen“ steht auf schmalen Bildschirmen nur „+“. Findest du einen Namen nicht: die Firmware nachsehen (Web-Konfigurator → **Einstellungen → Allgemein → Software-Aktualisierung**) und im Issue angeben.
+
 Bringt Aktivitäten, Makros und Schalter deiner Remote in **Apple Home** – steuerbar mit Siri, der Home-App und Automationen, in beide Richtungen. Beispiel: **Pause gedrückt → Licht an**, damit der Weg zum WC hell ist.
 
 ## Voraussetzungen

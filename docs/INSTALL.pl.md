@@ -2,6 +2,8 @@
 
 *Nieoficjalne – nie jest produktem Unfolded Circle, bez certyfikatu HomeKit. Status: beta.*
 
+> ℹ️ **W zależności od firmware'u menu i przyciski mogą nazywać się trochę inaczej albo ich brakować.** Sprawdzone z firmware 2.8.4 i nowszym. Znane: pole „Update installed integration” istnieje dopiero od 2.9.3; na wąskich ekranach „+ Add new” to tylko „+”. Nie możesz znaleźć nazwy? Sprawdź firmware (konfigurator webowy → **Settings → General → Software update**) i podaj go w issue.
+
 Przenosi aktywności, makra i przełączniki pilota do **Apple Dom** – sterowanie przez Siri, aplikację Dom i automatyzacje, w obie strony. Przykład: **pauza → włącza się światło**, żeby droga do toalety była oświetlona.
 
 ## Wymagania

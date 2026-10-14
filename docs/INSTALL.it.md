@@ -2,6 +2,8 @@
 
 *Non ufficiale – non realizzata da Unfolded Circle, non certificata HomeKit. Stato: beta.*
 
+> ℹ️ **A seconda del firmware, menu e pulsanti possono chiamarsi in modo un po' diverso o mancare.** Verificato con firmware 2.8.4 e più recenti. Noto: la spunta «Aggiorna l'integrazione installata» esiste solo dalla 2.9.3; su schermi stretti «+ Aggiungi nuovo» è solo «+». Non trovi un nome? Controlla il firmware (configuratore web → **Impostazioni → Generale → Aggiornamento software**) e indicalo nell'issue.
+
 Porta attività, macro e interruttori del telecomando in **Apple Casa** – controllabili con Siri, l'app Casa e automazioni, in entrambe le direzioni. Esempio: **pausa → luce accesa**, per andare in bagno con la luce.
 
 ## Requisiti

@@ -2,6 +2,8 @@
 
 *Uoffisiell – ikke laget av Unfolded Circle, ikke HomeKit-sertifisert. Status: beta.*
 
+> ℹ️ **Avhengig av fastvaren kan menyer og knapper hete litt annerledes eller mangle.** Kontrollert med fastvare 2.8.4 og nyere. Kjent: krysset "Update installed integration" finnes først fra 2.9.3; på smale skjermer er "+ Add new" bare "+". Finner du ikke et navn? Sjekk fastvaren (webkonfiguratoren → **Settings → General → Software update**) og oppgi den i issuet.
+
 Tar aktiviteter, makroer og brytere fra fjernkontrollen inn i **Apple Hjem** – styrbare med Siri, Hjem-appen og automasjoner, begge veier. Eksempel: **pause → lyset slås på**, så veien til toalettet er opplyst.
 
 ## Forutsetninger

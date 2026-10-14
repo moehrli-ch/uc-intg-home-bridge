@@ -2,6 +2,8 @@
 
 *Nem hivatalos – nem az Unfolded Circle készítette, nincs HomeKit-tanúsítvány. Állapot: béta.*
 
+> ℹ️ **A firmware-től függően a menük és gombok neve kicsit eltérhet, vagy hiányozhatnak.** 2.8.4-es és újabb firmware-rel ellenőrizve. Ismert: „A telepített integráció frissítése” jelölőnégyzet csak 2.9.3-tól létezik; keskeny képernyőn a „+ Új hozzáadása” csak „+”. Nem találsz egy nevet? Nézd meg a firmware-t (webes konfigurátor → **Beállítások → Általános → Szoftverfrissítés**) és add meg az issue-ban.
+
 A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon** alkalmazásba hozza – vezérelhető Sirivel, az Otthon appal és automatizálásokkal, mindkét irányban. Példa: **szünet → felkapcsol a lámpa**, hogy a mosdóig vezető út világos legyen.
 
 ## Feltételek

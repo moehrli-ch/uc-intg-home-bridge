@@ -2,6 +2,8 @@
 
 *Onofficieel – niet gemaakt door Unfolded Circle, niet HomeKit-gecertificeerd. Status: bèta.*
 
+> ℹ️ **Afhankelijk van de firmware heten menu's en knoppen iets anders of ontbreken ze.** Gecontroleerd met firmware 2.8.4 en nieuwer. Bekend: het vinkje 'Integratie bijwerken' bestaat pas vanaf 2.9.3; op smalle schermen is '+ Nieuw toevoegen' alleen '+'; de knop heet 'Installeer aangepaste' of, op oudere firmware, 'Installeer eigen'. Vind je een naam niet? Kijk de firmware na (webconfigurator → **Instellingen → Algemeen → software update**) en vermeld die in het issue.
+
 Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Apple Woning** – te bedienen met Siri, de Woning-app en automatiseringen, in beide richtingen. Voorbeeld: **pauze → licht aan**, zodat de weg naar het toilet verlicht is.
 
 ## Vereisten

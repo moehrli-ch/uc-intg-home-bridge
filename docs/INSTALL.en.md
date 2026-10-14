@@ -2,6 +2,8 @@
 
 *Unofficial – not made by Unfolded Circle, not HomeKit certified. Status: beta.*
 
+> ℹ️ **Depending on the firmware, menus and buttons may be named a bit differently or be missing.** Checked with firmware 2.8.4 and newer. Known: the "Update installed integration" tick only exists from 2.9.3; on narrow screens "+ Add new" is just "+". Can't find a name? Look up the firmware (web configurator → **Settings → General → Software update**) and mention it in the issue.
+
 Brings activities, macros and switches of your remote into **Apple Home** – controllable with Siri, the Home app and automations, in both directions. Example: **pause pressed → lights on**, so the way to the loo is bright.
 
 ## Requirements

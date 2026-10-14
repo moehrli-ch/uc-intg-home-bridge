@@ -2,6 +2,8 @@
 
 *Inofficiell – inte gjord av Unfolded Circle, inte HomeKit-certifierad. Status: beta.*
 
+> ℹ️ **Beroende på firmware kan menyer och knappar heta lite annorlunda eller saknas.** Kontrollerat med firmware 2.8.4 och nyare. Känt: krysset "Update installed integration" finns först från 2.9.3; på smala skärmar är "+ Add new" bara "+". Hittar du inte ett namn? Kolla firmware (webbkonfiguratorn → **Settings → General → Software update**) och ange den i issuet.
+
 Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** – styrbara med Siri, Hem-appen och automatiseringar, åt båda håll. Exempel: **paus → lampan tänds**, så vägen till toaletten är upplyst.
 
 ## Krav

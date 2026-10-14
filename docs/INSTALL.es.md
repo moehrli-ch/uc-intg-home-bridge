@@ -2,6 +2,8 @@
 
 *No oficial – no creada por Unfolded Circle, sin certificación HomeKit. Estado: beta.*
 
+> ℹ️ **Según el firmware, los menús y botones pueden llamarse algo distinto o faltar.** Comprobado con firmware 2.8.4 y posteriores. Conocido: la marca "Update installed integration" solo existe desde 2.9.3; en pantallas estrechas "+ Add new" es solo "+". ¿No encuentras un nombre? Mira el firmware (configurador web → **Settings → General → Software update**) e indícalo en el issue.
+
 Lleva actividades, macros e interruptores de tu mando a **Apple Casa** – controlables con Siri, la app Casa y automatizaciones, en ambos sentidos. Ejemplo: **pausa → luz encendida**, para ir al baño con luz.
 
 ## Requisitos
