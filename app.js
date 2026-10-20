@@ -548,10 +548,15 @@ function pushInfo(force = false) {
 // ---------- Einrichtung auf der Remote (schlank – alles Weitere im Konfigurator) ----------
 // 0.9.16: Kopplungscode überall im Format der Home-App (1234-5678); hap-nodejs braucht intern 123-45-678
 // QR-Code der Kopplung als Bild (GIF, ca. 230 px) für die Einrichtung auf der Remote
-function qrDataUrl() {
+function qrDataUrl(klein) {
   const qr = require("qrcode-generator")(0, "M");
   qr.addData(bridge.setupURI()); qr.make();
-  const cell = Math.max(4, Math.round(200 / qr.getModuleCount()));
+  // 0.9.26/0.9.27 (Issue 4): kleiner (165 px auf Seite 1, 132 px im Schritt „Koppeln“, vorher 264 px). Der Web-Konfigurator zentriert die Seite senkrecht; ist sie
+  // höher als das Fenster, fehlt der obere Teil und lässt sich auch nicht heranscrollen. Darum bleibt Seite 1 kurz.
+  // Gemessen: bei 538 px Fensterhöhe bleiben nur ~314 px Platz – ein 198-px-Bild passt mit seiner Überschrift hinein.
+  // klein = zweite Anzeige im Schritt „Koppeln“ (132 px): dort steht noch das Häkchen „Später koppeln“ darunter,
+  // und nur eine kurze Seite kommt bei kleinen Fenstern heil durch. Das grosse Bild steht auf der ersten Seite.
+  const cell = klein ? 4 : Math.max(4, Math.round(125 / qr.getModuleCount()));
   return qr.createDataURL(cell, cell * 4); // 0.9.21: weisse Ruhezone 4 Module (Rand in Pixeln), sonst auf dunklem Konfigurator nicht scanbar
 }
 function pinShown() { return cfg.pin.replace(/\D/g, "").replace(/^(\d{4})(\d{4})$/, "$1-$2"); } // Funktion (nicht const): wird schon weiter oben gebraucht
@@ -591,7 +596,14 @@ function webUrl() {
 const setupFlow = { skipPin: false, startedOver: false };
 const SA = (k, v) => i18n.all(i18n.SETUP, k, v);
 const SPER = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i18n.t(i18n.SETUP, k, l, v))]));
-const qrField = () => ({ id: "qr", label: SA("qrLabel"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `![QR](${qrDataUrl()})`])) } } });
+// 0.9.27: Der Kopplungscode steht **unter** dem Bild im selben Feld. Grund: Bei kleinen Fenstern schneidet der
+// Konfigurator oben ab – die Überschrift kann also fehlen, alles darunter bleibt sichtbar. (0.9.26 stand er oben.)
+// zusatz: "hinweis" = Kurzanleitung darunter (Schritt „Koppeln“), "nochnicht" = Hinweis, dass es noch nicht geklappt hat
+const qrField = (zusatz, klein) => {
+  const bild = qrDataUrl(klein);
+  const extra = (s) => (zusatz === "hinweis" ? `\n\n${s("pairShort")}` : zusatz === "nochnicht" ? `\n\n${s("stillNotPaired")}` : "");
+  return { id: "qr", label: SA("qrLabel"), field: { label: { value: SPER((s) => `![QR](${bild})\n\n**${pinShown()}** · ${paired ? s("paired") : s("notPaired")}${extra(s)}`) } } };
+};
 const pinLabel = () => SPER((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`);
 function askStep(title, fields) { setupBusyUntil = Date.now() + 10 * 60000; return new uc.RequestUserInput(title, fields); } // solange ein Schritt offen ist: kein Neustart
 function stepPin() {
@@ -603,12 +615,31 @@ function stepPin() {
 }
 function stepPair(again) {
   return askStep(SA("needPair"), [
-    ...(again ? [{ id: "notYet", label: SA("needPair"), field: { label: { value: SA("stillNotPaired") } } }] : []),
-    qrField(),
-    { id: "bridgeName", label: SA("bridgeName"), field: { label: { value: SA("bridgeNameText", { name: BRIDGE_NAME }) } } },
-    { id: "pairInfo", label: SA("pairHow"), field: { label: { value: SA("needPairText") } } },
-    { id: "code", label: SA("code"), field: { label: { value: SPER((s) => `${pinShown()} · ${s("notPaired")}`) } } },
+    // 0.9.27: nur noch zwei Felder. Kopplungscode und Kurzanleitung stehen **im** QR-Feld unter dem Bild – gemessen:
+    // sonst ist die Seite 607 px hoch, der Konfigurator hat bei 538 px Fenster nur 314 px Platz und schneidet das Bild an.
+    qrField(again ? "nochnicht" : "hinweis", true),
     { id: "skipPair", label: SA("skipPair"), field: { checkbox: { value: false } } },
+  ]);
+}
+// 0.9.26 (Issue 4): Seite 2 – alles, was selten gebraucht wird. So bleibt Seite 1 kurz genug, dass nichts abgeschnitten wird.
+function stepMore() {
+  const u = setupFlow.u || {};
+  // Überschrift trägt den Versionsstand mit – spart eine eigene Zeile, damit auch diese Seite ins Fenster passt.
+  // Name der Bridge und die Kopplungs-Anleitung stehen im Schritt „Koppeln“, darum hier nicht noch einmal.
+  return askStep(SA("more"), [
+    // 0.9.27: Versionsstand im Text (nicht in der Überschrift) – bei kleinen Fenstern fehlt oben höchstens dieser Hinweis
+    { id: "moreInfo", label: SA("more"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `${i18n.t(i18n.SETUP, "moreText", l)} · ${updateText(u, l)}`])) } } },
+    { id: "pin", label: pinLabel(), field: { text: { value: "" } } },
+    { id: "web", label: SA("web"), field: { label: { value: SA("openBrowser", { url: webUrl() }) } } },
+  ]);
+}
+// 0.9.27: zweite Hälfte der weiteren Einstellungen. Zwei kurze Seiten statt einer langen – sonst schneidet der
+// Konfigurator bei kleinen Fenstern oben ab (gemessen: fünf Felder = 600 px Inhalt bei 314 px Platz).
+function stepMore2() {
+  return askStep(SA("more"), [
+    { id: "webCode", label: SPER((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
+    { id: "stromsparen", label: SA("power"), field: { dropdown: { value: cfg.stromsparen === "aus" ? "aus" : "normal",
+      items: [{ id: "normal", label: SA("powerOn") }, { id: "aus", label: SA("powerOff") }] } } },
   ]);
 }
 function nextStep() {
@@ -627,22 +658,24 @@ async function setupHandler(msg) {
     // Einstellungen noch da. 0.9.24: „Neu beginnen“ ist dann vorgewählt (Wunsch Tester), lässt sich aber abwählen.
     const hasData = paired || !!cfg.apiKey || cfg.homeSwitches.length > 0 || cfg.expose.length > 0;
     const fresh = msg.reconfigure === false && hasData;
+    // 0.9.26 (Issue 4): Seite 1 bleibt kurz – der Web-Konfigurator zentriert eine zu hohe Seite, dann fehlt oben etwas
+    // (beim Tester der QR-Code) und es lässt sich nicht hinscrollen. Alles Seltene steht jetzt auf Seite 2 („Weitere
+    // Einstellungen“). Ist ein Update da, hat das auf Seite 1 Vorrang; der QR-Code kommt dann im Schritt „Koppeln“.
+    setupFlow.u = u; // Seite 2 zeigt denselben Update-Stand, ohne noch einmal nachzufragen
+    const showQr = !paired && !upd.newer;
     const fields = [
       ...(fresh ? [{ id: "startOver", label: SA("startOver"), field: { checkbox: { value: true } } },
         { id: "startOverHome", label: SA("startOver"), field: { label: { value: SA("startOverHome") } } }] : []),
-      ...(paired ? [] : [qrField()]),
-      { id: "bridgeName", label: SA("bridgeName"), field: { label: { value: SA("bridgeNameText", { name: BRIDGE_NAME }) } } },
-      { id: "pin", label: pinLabel(), field: { text: { value: "" } } },
-      { id: "web", label: SA("web"), field: { label: { value: SA("openBrowser", { url: webUrl() }) } } },
-      // ab hier Sonderfälle
-      { id: "more", label: SA("more"), field: { label: { value: SA("moreText") } } },
-      { id: "code", label: SA("code"), field: { label: { value: SPER((s) => `${pinShown()} · ${paired ? s("paired") : s("notPaired")}`) } } },
-      ...(paired ? [] : [{ id: "pairHow", label: SA("pairHow"), field: { label: { value: SA("pairHowText", { name: BRIDGE_NAME }) } } }]),
-      { id: "updInfo", label: SA("version"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, updateText(u, l)])) } } },
-      ...(upd.newer ? [{ id: "installUpdate", label: SA("installNow"), field: { checkbox: { value: false } } }] : []),
-      { id: "webCode", label: SPER((s) => `${s("webCode")} (${cfg.webCode ? s("webCodeSet") : s("webCodeNone")})`), field: { text: { value: "" } } },
-      { id: "stromsparen", label: SA("power"), field: { dropdown: { value: cfg.stromsparen === "aus" ? "aus" : "normal",
-        items: [{ id: "normal", label: SA("powerOn") }, { id: "aus", label: SA("powerOff") }] } } },
+      ...(showQr ? [qrField()] : []),
+      // Kopplungscode nur, wo er nicht schon beim QR-Bild steht, nicht bei „Neu beginnen“ (dort zählt nur das) und nicht,
+      // wenn gekoppelt **und** ein Update ansteht: dann wäre die Seite zu hoch (0.9.28, Test-Labor). Der Code steht in dem
+      // Fall auf der Einstellungsseite; wer noch nicht gekoppelt ist, bekommt ihn weiterhin hier.
+      ...(!showQr && !fresh && !(paired && upd.newer) ? [{ id: "code", label: SA("code"), field: { label: { value: SPER((s) => `${pinShown()} · ${paired ? s("paired") : `${s("notPaired")} · ${s("qrLater")}`}`) } } }] : []),
+      // Hinweis zum Neu-Koppeln nur, wenn „Neu beginnen“ nicht sowieso angeboten wird (das setzt die Kopplung schon zurück)
+      ...(paired && !fresh ? [{ id: "repair", label: SA("repair"), field: { label: { value: SA("repairText") } } }] : []),
+      // 0.9.27: Versionszeile und Häkchen zusammengelegt – spart eine Zeile, die Seite bleibt knapp
+      ...(upd.newer ? [{ id: "installUpdate", label: Object.fromEntries(i18n.LANGS.map((l) => [l, `${i18n.t(i18n.SETUP, "installNow", l)} (${u.version})`])), field: { checkbox: { value: false } } }] : []),
+      { id: "more", label: SA("more"), field: { checkbox: { value: false } } },
     ];
     return askStep(SA("title"), fields);
   }
@@ -683,6 +716,8 @@ async function setupHandler(msg) {
       return new uc.SetupError("OTHER"); // Details im Plugin-Log
     }
   }
+  if (isTrue(v.more)) return stepMore(); // 0.9.26: Häkchen „Weitere Einstellungen“ auf Seite 1
+  if ("pin" in v) return stepMore2(); // 0.9.27: „pin“ gibt es nur auf der ersten Hälfte der weiteren Einstellungen
   return nextStep();
 }
 // 0.2.6: Zugangscode – nur als Hash gespeichert; Anmeldung = Cookie mit HMAC (gilt bis der Code geändert wird)

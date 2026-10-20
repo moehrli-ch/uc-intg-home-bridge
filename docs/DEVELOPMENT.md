@@ -119,5 +119,14 @@ uploading again without the tick loses the pairing.
   disconnected, also not in deep sleep (Apple Home should reach the bridge as soon as the remote runs again).
 - **Sleep:** in deep sleep the whole process stops, so the bridge only answers while the remote is awake or docked. Apple
   Home shows "No Response" for its accessories in the meantime.
+- **Setup pages must stay short** (0.9.27/0.9.28, from issue 4): the web configurator centers a setup page vertically.
+  When the page is taller than the dialog, it sticks out at the top *and* at the bottom. The lower part can be
+  scrolled to, the upper part cannot – the scroll position is already 0, so the overflow above the first field is
+  simply unreachable. Half of whatever overflows is lost at the top. Rule of thumb used here: in a 538 px high
+  browser window the dialog offers about 314 px, so a page should stay near that and must never put something
+  essential first. The QR code field therefore carries the pairing code and a one-line how-to **below** the image,
+  and the only thing that can be cut off is a field heading. Measure with
+  `document.querySelector('.modal__body__step__body').getBoundingClientRect().height` against
+  `.modal__body--integration-setup-screen`.
 - **Remote Two:** should work, not tested yet.
 - **Diagnostics file** (configurator → Settings): no pairing data, codes, PIN, API key, IP or MAC addresses.

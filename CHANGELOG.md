@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.9.28 – 2026-10-18
+Beta feedback (Issue 4) – thanks!
+- Everything from 0.9.27 (see below), plus: when an update is pending **and** the bridge is already paired, the
+  pairing code line is left out of the first setup page, so that page fits a small window too. Not yet paired? Then
+  the code stays where it was
+
+## 0.9.27 – 2026-10-18
+Beta feedback (Issue 4) – thanks!
+- **Every setup page now fits a small window.** Measured in a 538 px high window, where the configurator leaves only
+  314 px for the page: 0.9.26 still lost 78 px at the top of the first page, and the QR code in the "Pair with Apple
+  Home" step was clipped by 65 px. What sticks out at the top cannot be scrolled to, and the page loses half of
+  whatever overflows
+- The QR code is smaller (165 px on the first page, 132 px in the pairing step) and the pairing code and a short
+  how-to now sit **below** the image in the same field, so the only thing that can be cut off is the field heading
+- The pairing step lost the bridge name and the long instructions (the name is part of the short how-to)
+- **More settings** is now two short pages: web configurator PIN and settings page address, then access code and
+  power saving
+- When an update is available, the version line and the checkbox are merged into one line
+
+## 0.9.26 – 2026-10-18
+Beta feedback (Issue 4) – thanks!
+- **QR code is complete again during setup.** The web configurator centers a setup page vertically; if the page is
+  taller than the window, the part above the top edge cannot be scrolled to. Since 0.9.24 the QR code was the first
+  item, so it was the part that got cut off. The first page is short again now: QR code (pairing code is in its
+  heading) plus a **More settings** switch. Everything that is rarely needed (web configurator PIN, settings page,
+  access code, power saving, version) moved to a second page behind that switch
+- When an **update** is available it comes first on page 1; the QR code is then shown in the "Pair with Apple Home"
+  step and the pairing code says "QR code in the next step"
+- **Already paired:** instead of showing nothing, the setup now explains why there is no QR code and how to pair again
+  (settings page → "Reset pairing"). The hint is left out when "Start over" is offered anyway
+
 ## 0.9.25 – 2026-10-11
 - After the setup the plugin waits 10 s (was 3 s) before a needed restart, so the remote can finish loading the entities
 - No more renaming of the integration on the Remote Two (the name is "Home Bridge" on both models since 0.9.24)
