@@ -602,7 +602,10 @@ const SPER = (fn) => Object.fromEntries(i18n.LANGS.map((l) => [l, fn((k, v) => i
 const qrField = (zusatz, klein) => {
   const bild = qrDataUrl(klein);
   const extra = (s) => (zusatz === "hinweis" ? `\n\n${s("pairShort")}` : zusatz === "nochnicht" ? `\n\n${s("stillNotPaired")}` : "");
-  return { id: "qr", label: SA("qrLabel"), field: { label: { value: SPER((s) => `![QR](${bild})\n\n**${pinShown()}** · ${paired ? s("paired") : s("notPaired")}${extra(s)}`) } } };
+  // Im Schritt „Koppeln“ steht der Name der Bridge in der Überschrift – dort sucht man ihn in der Home-App, und
+  // als Überschrift kostet er keine Höhe (bei sehr kleinen Fenstern fällt höchstens er weg, nie Bild oder Code).
+  const titel = zusatz ? SPER((s) => `${s("qrLabel")} · ${BRIDGE_NAME}`) : SA("qrLabel");
+  return { id: "qr", label: titel, field: { label: { value: SPER((s) => `![QR](${bild})\n\n**${pinShown()}** · ${paired ? s("paired") : s("notPaired")}${extra(s)}`) } } };
 };
 const pinLabel = () => SPER((s) => `${s("pin")} · ${cfg.apiKey ? s("keyOk") : s("keyMissing")}`);
 function askStep(title, fields) { setupBusyUntil = Date.now() + 10 * 60000; return new uc.RequestUserInput(title, fields); } // solange ein Schritt offen ist: kein Neustart
@@ -629,7 +632,7 @@ function stepMore() {
   return askStep(SA("more"), [
     // 0.9.27: Versionsstand im Text (nicht in der Überschrift) – bei kleinen Fenstern fehlt oben höchstens dieser Hinweis
     { id: "moreInfo", label: SA("more"), field: { label: { value: Object.fromEntries(i18n.LANGS.map((l) => [l, `${i18n.t(i18n.SETUP, "moreText", l)} · ${updateText(u, l)}`])) } } },
-    { id: "pin", label: pinLabel(), field: { text: { value: "" } } },
+    { id: "pinMore", label: pinLabel(), field: { text: { value: "" } } },
     { id: "web", label: SA("web"), field: { label: { value: SA("openBrowser", { url: webUrl() }) } } },
   ]);
 }
@@ -698,7 +701,8 @@ async function setupHandler(msg) {
   // Schritt 1
   if (isTrue(v.startOver)) { startOver(); setupFlow.startedOver = true; } // vor der PIN: danach wird neu verbunden
   // 0.9.6: falsche PIN → Fehlermeldung auf der Remote statt „OK“ (Test-Labor 05.10.)
-  if (String(v.pin || "").trim() && (await makeApiKey(String(v.pin).trim())) === false) {
+  const pinEin = String(v.pin || v.pinMore || "").trim(); // 0.9.28: „pinMore“ = Feld auf der Seite „Weitere Einstellungen“
+  if (pinEin && (await makeApiKey(pinEin)) === false) {
     return new uc.SetupError(keyError.pin ? "AUTHORIZATION_ERROR" : "OTHER");
   }
   if (["normal", "aus"].includes(v.stromsparen) && v.stromsparen !== cfg.stromsparen) {
@@ -717,7 +721,7 @@ async function setupHandler(msg) {
     }
   }
   if (isTrue(v.more)) return stepMore(); // 0.9.26: Häkchen „Weitere Einstellungen“ auf Seite 1
-  if ("pin" in v) return stepMore2(); // 0.9.27: „pin“ gibt es nur auf der ersten Hälfte der weiteren Einstellungen
+  if ("pinMore" in v) return stepMore2(); // eigene Kennung: „pinMore“ gibt es nur auf der ersten Hälfte der weiteren Einstellungen
   return nextStep();
 }
 // 0.2.6: Zugangscode – nur als Hash gespeichert; Anmeldung = Cookie mit HMAC (gilt bis der Code geändert wird)

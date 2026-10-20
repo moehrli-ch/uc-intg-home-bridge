@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.29 – 2026-10-20
+- The bridge name is back in the setup: it is now the heading of the QR code field in the pairing step, where you
+  look for it in the Home app – as a heading it costs no height
+- Internal: the web configurator PIN field on the "More settings" page has its own id, so a client that sends extra
+  values cannot end up on the wrong page; the test suite covers the new page layout
+
 ## 0.9.28 – 2026-10-18
 Beta feedback (Issue 4) – thanks!
 - Everything from 0.9.27 (see below), plus: when an update is pending **and** the bridge is already paired, the

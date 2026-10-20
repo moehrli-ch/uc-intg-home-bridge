@@ -68,12 +68,18 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(bad.state === "ERROR" && bad.error === "AUTHORIZATION_ERROR", `Einrichtung mit falscher PIN → Fehler auf der Remote (${bad.state} ${bad.error || ""})`);
   check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
   const form0 = await setupForm(true);
-  check(form0.includes("qr") && form0.includes("pairHow") && form0.includes("bridgeName"), `Einrichtung vor dem Koppeln: QR-Code, Kopplungsanleitung, Bridge-Name (Issue 4)`);
+  // 0.9.27/0.9.28 (Issue 4): Seite 1 ist bewusst kurz – nur QR-Feld und das Häkchen „Weitere Einstellungen“.
+  // Kopplungscode und Status stehen IM QR-Feld unter dem Bild, damit bei kleinen Fenstern oben höchstens die
+  // Überschrift wegfällt (der Konfigurator zentriert die Seite; was oben heraussteht, ist nicht scrollbar).
+  check(form0.join(",") === "qr,more", `Einrichtung vor dem Koppeln: nur QR-Feld und „Weitere Einstellungen“ (Issue 4) [${form0.join(",")}]`);
+  const qrText = JSON.stringify(form0.raw.find((x) => x.id === "qr")?.field?.label?.value?.de || "");
+  check(/!\[QR\]\(data:image\/gif/.test(qrText) && /\d{4}-\d{4}/.test(qrText), `Kopplungscode steht im QR-Feld unter dem Bild (Issue 4)`);
   const gif = Buffer.from((JSON.stringify(form0.raw).match(/data:image\/gif;base64,([A-Za-z0-9+/=]+)/) || [])[1] || "", "base64");
-  check(form0.indexOf("qr") < form0.indexOf("pin") && form0.indexOf("pin") < form0.indexOf("more") && form0.indexOf("more") < form0.indexOf("stromsparen"), `Einrichtung: QR, Name, PIN oben, Sonderfälle unten (Issue 4) [${form0.join(",")}]`);
+  check(!form0.includes("stromsparen") && !form0.includes("webCode") && !form0.includes("pin"), `Seltenes nicht auf Seite 1 (steht hinter „Weitere Einstellungen“) [${form0.join(",")}]`);
   const noPin = await setupWith("");
   check(noPin.steps[1] === "pin" && noPin.state === "OK", `ohne PIN → Schritt „PIN fehlt“ statt stillem Abschluss (Issue 4) [${noPin.steps}]`);
-  check(gif.length > 10 && gif.readUInt16LE(6) >= 260, `QR-Bild mit weisser Ruhezone (${gif.length > 10 ? gif.readUInt16LE(6) : 0} px, Test-Labor 0.9.20)`);
+  // 0.9.28: 165 px (vorher 264). Kleiner, damit die Seite auch in ein 538 px hohes Fenster passt; Ruhezone bleibt.
+  check(gif.length > 10 && gif.readUInt16LE(6) >= 160 && gif.readUInt16LE(6) <= 200, `QR-Bild mit weisser Ruhezone, 160–200 px (${gif.length > 10 ? gif.readUInt16LE(6) : 0} px)`);
   // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
   // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
   let t0 = await startOf();
@@ -162,7 +168,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const tasten = await req("GET", M + "/mock/tasten");
   check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box Plus (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
   const form = await setupForm(false);
-  check(form.includes("startOver") && form.includes("bridgeName") && !(await setupForm(true)).includes("startOver"), `Einrichtung nach Löschen: Feld „Neu beginnen“ angeboten, Bridge-Name genannt (Issue 4) [${form.join(",")}]`);
+  check(form.includes("startOver") && !(await setupForm(true)).includes("startOver"), `Einrichtung nach Löschen: Feld „Neu beginnen“ angeboten (Issue 4) [${form.join(",")}]`);
   const subs = await req("GET", M + "/mock/subs");
   check(subs.length && subs.every((s) => !s.includes("all")) && subs.some((s) => s.includes("entity_media_player")),
     `Live-Kanäle sparsam (kein „all“): ${subs.map((s) => s.join("+")).join(" · ")}`);
