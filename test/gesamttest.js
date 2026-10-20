@@ -39,6 +39,25 @@ const setupForm = (reconfigure) => new Promise((ok, no) => {
   ws.on("open", () => ws.send(JSON.stringify({ kind: "req", id: 1, msg: "setup_driver", msg_data: { reconfigure, setup_data: {} } })));
   ws.on("message", (m) => { const j = JSON.parse(m); const s = j.msg_data?.require_user_action?.input?.settings; if (s) { clearTimeout(tm); ws.send(JSON.stringify({ kind: "event", msg: "abort_driver_setup", msg_data: { error: "USER_ABORT" } })); setTimeout(() => ws.close(), 200); ok(Object.assign(s.map((x) => x.id), { raw: s })); } });
 });
+// 0.9.29: Den ganzen Weg durch die Einrichtung mitschreiben – welche Seiten kommen, mit welchen Feldern?
+// `antworten(ids)` liefert die Werte je Seite. Prüft die Aufteilung aus 0.9.27/0.9.28 (kurze Seiten, Issue 4).
+const setupWalk = (antworten) => new Promise((ok, no) => {
+  const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1; const seiten = [];
+  const send = (msg, data) => ws.send(JSON.stringify({ kind: "req", id: id++, msg, msg_data: data }));
+  const tm = setTimeout(() => { ws.close(); no(new Error("Einrichtung antwortet nicht")); }, 20000);
+  ws.on("open", () => send("setup_driver", { reconfigure: true, setup_data: {} }));
+  ws.on("message", (m) => {
+    const j = JSON.parse(m); if (j.msg !== "driver_setup_change") return;
+    const ua = j.msg_data?.require_user_action;
+    if (ua?.input) {
+      const felder = ua.input.settings || [];
+      seiten.push(Object.assign(felder.map((x) => x.id), { raw: felder }));
+      send("set_driver_user_data", { input_values: antworten(felder.map((x) => x.id)) || {} });
+    } else if (j.msg_data?.state === "OK" || j.msg_data?.state === "ERROR") { clearTimeout(tm); ws.close(); ok({ seiten, state: j.msg_data.state }); }
+  });
+  ws.on("error", no);
+});
 const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
   const ws = new WebSocket(`ws://127.0.0.1:${PORT.intg}`); let id = 1; const steps = [];
@@ -76,6 +95,18 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(/!\[QR\]\(data:image\/gif/.test(qrText) && /\d{4}-\d{4}/.test(qrText), `Kopplungscode steht im QR-Feld unter dem Bild (Issue 4)`);
   const gif = Buffer.from((JSON.stringify(form0.raw).match(/data:image\/gif;base64,([A-Za-z0-9+/=]+)/) || [])[1] || "", "base64");
   check(!form0.includes("stromsparen") && !form0.includes("webCode") && !form0.includes("pin"), `Seltenes nicht auf Seite 1 (steht hinter „Weitere Einstellungen“) [${form0.join(",")}]`);
+  // 0.9.27/0.9.28/0.9.29 (Issue 4): „Weitere Einstellungen“ sind zwei kurze Seiten, der Schritt „Koppeln“ zeigt nur
+  // das QR-Feld und „Später koppeln“ – jede Seite muss kurz bleiben, sonst schneidet der Konfigurator oben ab.
+  const weg = await setupWalk((ids) => ids.includes("more") ? { more: "true" }
+    : ids.includes("pinMore") ? { pinMore: "" }
+    : ids.includes("skipPin") ? { pin2: "", skipPin: "true" }
+    : ids.includes("skipPair") ? { skipPair: "true" } : {});
+  check(weg.seiten[1]?.join(",") === "moreInfo,pinMore,web", `Weitere Einstellungen Seite 1: Hinweis, PIN, Einstellungsseite [${weg.seiten[1]}]`);
+  check(weg.seiten[2]?.join(",") === "webCode,stromsparen", `Weitere Einstellungen Seite 2: Zugangscode, Stromsparen [${weg.seiten[2]}]`);
+  const koppelSeite = weg.seiten.find((x) => x.includes("skipPair"));
+  check(koppelSeite?.join(",") === "qr,skipPair", `Schritt „Koppeln“: nur QR-Feld und „Später koppeln“ [${koppelSeite}]`);
+  check(/Home Bridge/.test(JSON.stringify(koppelSeite?.raw.find((x) => x.id === "qr")?.label || "")), "Schritt „Koppeln“: Name der Bridge steht in der Überschrift (0.9.29)");
+  check(weg.state === "OK", `Einrichtung über die weiteren Einstellungen läuft bis zum Ende (${weg.state})`);
   const noPin = await setupWith("");
   check(noPin.steps[1] === "pin" && noPin.state === "OK", `ohne PIN → Schritt „PIN fehlt“ statt stillem Abschluss (Issue 4) [${noPin.steps}]`);
   // 0.9.28: 165 px (vorher 264). Kleiner, damit die Seite auch in ein 538 px hohes Fenster passt; Ruhezone bleibt.
