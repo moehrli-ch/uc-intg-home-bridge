@@ -24,7 +24,7 @@ Brengt activiteiten, macro's en schakelaars van je afstandsbediening naar **Appl
 Instellingenpagina van Home Bridge → **Instellingen** → **Pincode van de webconfigurator** (cijfercode, op de remote onder Instellingen → Webconfigurator) invoeren → **Verbinden met de remote** (eenmalig, de pincode wordt niet opgeslagen). Daarna onder **Functies** activiteiten, macro's en schakelaars aanvinken → **Alles opslaan**. Eigen schakelaars voor de knoppen maak je onder **Schakelaars**.
 
 ## Updates
-**Remote-firmware 2.9.3 of nieuwer** (op dit moment bètafirmware – webconfigurator → **Instellingen → Algemeen → software update → Bètaupdates**): webconfigurator → **Integraties → + Nieuw toevoegen → Installeer aangepaste** (of 'Installeer eigen') → het nieuwe pakket kiezen → **'Integratie bijwerken'** aanvinken. Instellingen en koppeling blijven.
+**Remote-firmware 2.9.3 of nieuwer**: webconfigurator → **Integraties → + Nieuw toevoegen → Installeer aangepaste** (of 'Installeer eigen') → het nieuwe pakket kiezen → **'Integratie bijwerken'** aanvinken. Instellingen en koppeling blijven.
 
 **Oudere firmware** (zonder dit vinkje): werk eerst de firmware van de remote bij, **of** verwijder de integratie en installeer haar opnieuw. Dan moet je alles opnieuw instellen: de bridge in de Woning-app verwijderen (bridge → instellingen → Verwijder bridge), opnieuw koppelen met de QR-code, schakelaars en functies opnieuw kiezen op de instellingenpagina en de automatiseringen in de Woning-app opnieuw maken.
 

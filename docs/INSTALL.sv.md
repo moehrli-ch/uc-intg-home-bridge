@@ -24,7 +24,7 @@ Tar in aktiviteter, makron och brytare från din fjärrkontroll i **Apple Hem** 
 Home Bridge-inställningssidan → **Inställningar** → ange **Webbkonfiguratorns PIN** (sifferkod, visas på fjärrkontrollen under Inställningar → Webbkonfigurator) → **Anslut till fjärrkontrollen** (en gång, PIN sparas inte). Kryssa sedan i aktiviteter, makron och brytare under **Funktioner** → **Spara allt**. Egna brytare för knapparna skapar du under **Brytare**.
 
 ## Uppdateringar
-**Fjärrkontrollens firmware 2.9.3 eller nyare** (just nu betafirmware – webbkonfiguratorn, på engelska → **Settings → General → Software update → Beta updates**): webbkonfiguratorn (visas på engelska) → **Integrations → + Add new → Install custom** → välj det nya paketet → kryssa i **"Update installed integration"**. Inställningar och parkoppling behålls.
+**Fjärrkontrollens firmware 2.9.3 eller nyare**: webbkonfiguratorn (visas på engelska) → **Integrations → + Add new → Install custom** → välj det nya paketet → kryssa i **"Update installed integration"**. Inställningar och parkoppling behålls.
 
 **Äldre firmware** (utan detta kryss): uppdatera antingen först fjärrkontrollens firmware, **eller** ta bort integrationen och installera den igen. Då måste du ställa in allt igen: ta bort bryggan i Hem-appen (brygga → inställningar → Ta bort brygga), parkoppla igen med QR-koden, välj brytare och funktioner igen på inställningssidan och skapa automationerna i Hem-appen igen.
 

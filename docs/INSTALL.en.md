@@ -24,7 +24,7 @@ Brings activities, macros and switches of your remote into **Apple Home** – co
 Home Bridge settings page → **Settings** → enter the **Web configurator PIN** (number code, shown on the remote under Settings → Web configurator) → **Connect to the remote** (once, the PIN is not stored). Then tick activities, macros and switches under **Functions** → **Save all**. Create your own home switches for remote buttons under **Switches**.
 
 ## Updates
-**Remote firmware 2.9.3 or newer** (currently beta firmware – web configurator → **Settings → General → Software update → Beta updates**): web configurator → **Integrations → + Add new → Install custom** → choose the new package → tick **"Update installed integration"**. Settings and pairing stay.
+**Remote firmware 2.9.3 or newer**: web configurator → **Integrations → + Add new → Install custom** → choose the new package → tick **"Update installed integration"**. Settings and pairing stay.
 
 **Older firmware** (without this tick): either update the remote firmware first, **or** delete the integration and install it again. Then you have to set it up again: remove the bridge in the Home app (bridge → settings → Remove Bridge), pair again with the QR code, choose switches and functions again on the settings page and create the automations in the Home app again.
 

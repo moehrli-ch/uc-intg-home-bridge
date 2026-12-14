@@ -62,12 +62,14 @@ and logged.
 ## Build
 
 ```bash
-./build.sh --public 0.9.6
+./build.sh --public
 ```
 
-Creates `dist/remote_home_bridge-v0.9.6-aarch64.tar.gz` and `.sha256`. The script sets driver ID, name and version,
-copies only runtime files and `node_modules` (no docs, types, source maps, dev dependencies) and refuses to build if a
-private key file would end up in the package. Install `node_modules` with runtime dependencies only before building:
+Creates `dist/remote_home_bridge-v<version>-aarch64.tar.gz` and `.sha256`. **The version comes from `driver.json` and
+`package.json`** – change it there, not on the command line. The script refuses to build when the two disagree, and a
+version passed as an argument is only checked against them (it is never used). The script sets the public driver ID and
+name, copies only runtime files and `node_modules` (no docs, types, source maps, dev dependencies – licence files are
+kept), and refuses to build if a private key file would end up in the package. Install `node_modules` with runtime dependencies only before building:
 
 ```bash
 npm ci --omit=dev --ignore-scripts

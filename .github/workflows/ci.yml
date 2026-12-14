@@ -22,3 +22,26 @@ jobs:
       # --ignore-scripts: keine nativen Bluetooth-Bausteine bauen (braucht der Test nicht)
       - run: npm ci --ignore-scripts
       - run: npm test
+
+      # Privatsphäre: keine echten Netzadressen, persönlichen Pfade, Schlüssel oder Token im Repo.
+      # Gilt für JEDE Datei, nicht nur für das Paket – Tests, Werkzeuge und Abläufe gehen auch mit hoch,
+      # und eine Paket-Prüfung findet sie nie, weil Tests nicht ins Paket kommen.
+      # KEINE Ausnahme für Lehrbeispiel-Adressen: der gemeinsame Upload-Riegel (persoenliche-daten.js) lehnt
+      # jede 192.168.x.x ab, auch erfundene (25.11. gemessen). Beide Schichten sagen darum dasselbe.
+      # Diese Datei prüft sich selbst nicht
+      # (sie enthält die Muster) – dafür gibt es die örtliche Prüfung vor dem Hochladen.
+      - name: Privacy check (no real addresses, paths, keys or tokens)
+        run: |
+          ERLAUBT='/Users/you|/home/runner'
+          BAD=0
+          pruefe() {
+            if grep -rInE "$1" . --exclude-dir=node_modules --exclude-dir=.git \
+                 --exclude=ci.yml --exclude=package-lock.json | grep -vE "$ERLAUBT"; then
+              echo "::error::$2"; BAD=1
+            fi
+          }
+          pruefe '192\.168\.[0-9]{1,3}\.[0-9]{1,3}' 'Echte Netzadresse im Repo'
+          pruefe '/Users/[a-z]' 'Persoenlicher Pfad im Repo'
+          pruefe 'BEGIN [A-Z ]*PRIVATE KEY' 'Privater Schluessel im Repo'
+          pruefe 'eyJ[A-Za-z0-9_-]{30,}' 'Token im Repo'
+          exit $BAD

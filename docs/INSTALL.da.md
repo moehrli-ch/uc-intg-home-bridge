@@ -24,7 +24,7 @@ Bringer aktiviteter, makroer og kontakter fra din fjernbetjening ind i **Apple H
 Home Bridge-indstillingssiden → **Indstillinger** → indtast **Webkonfiguratorens PIN** (talkode, vises på fjernbetjeningen under Indstillinger → Webkonfigurator) → **Forbind med fjernbetjeningen** (én gang, PIN gemmes ikke). Sæt derefter flueben ved aktiviteter, makroer og kontakter under **Funktioner** → **Gem alt**. Egne kontakter til knapperne opretter du under **Kontakter**.
 
 ## Opdateringer
-**Fjernbetjeningens firmware 2.9.3 eller nyere** (lige nu beta-firmware – webkonfigurator → **indstillinger → Generelt → Softwareopdatering → Beta opdateringer**): webkonfigurator → **Integrationer → + Tilføj ny → Installer brugerdefineret** → vælg den nye pakke → sæt flueben ved **"Opdater installeret integration"**. Indstillinger og parring bevares.
+**Fjernbetjeningens firmware 2.9.3 eller nyere**: webkonfigurator → **Integrationer → + Tilføj ny → Installer brugerdefineret** → vælg den nye pakke → sæt flueben ved **"Opdater installeret integration"**. Indstillinger og parring bevares.
 
 **Ældre firmware** (uden dette flueben): opdater enten først fjernbetjeningens firmware, **eller** slet integrationen og installer den igen. Så skal du sætte alt op igen: fjern broen i Hjem-appen (bro → indstillinger → Fjern bro), par igen med QR-koden, vælg kontakter og funktioner igen på indstillingssiden og opret automatiseringerne i Hjem-appen igen.
 

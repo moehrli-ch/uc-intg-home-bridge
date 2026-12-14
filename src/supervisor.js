@@ -5,7 +5,8 @@
  * Deshalb läuft das eigentliche Plugin ab 0.3.4 als Kindprozess: Der von der Remote gestartete Prozess (Startteil
  * driver.js → app.js) wird zur kleinen Überwachung und startet den Startteil nochmals als Kind (BLUETV_CHILD=1).
  *  - Kind endet mit Code 75 (= Update installiert) → sofort neu starten; der Startteil nimmt dann die neue Version.
- *  - Kind stürzt ab → nach 5 s neu starten; mehr als 5 Abstürze in 10 min → aufgeben (Remote meldet Fehler).
+ *  - Kind stürzt ab → Neustart mit ansteigender Wartezeit (0,5/1/2/5/10 s); mehr als 5 Abstürze in 10 min → Pause,
+ *    danach ein später Wiederanlauf (10 min, HB_WIEDERANLAUF_MS zum Messen). Früher war an dieser Stelle Schluss.
  *  - Remote stoppt das Plugin (SIGTERM) → an das Kind weitergeben und mit ihm beenden.
  */
 const { fork } = require("child_process");
@@ -47,9 +48,22 @@ function takeOver() {
       const now = Date.now();
       crashes.push(now);
       while (crashes.length && now - crashes[0] > 600000) crashes.shift();
-      if (crashes.length > 5) { log("Zu viele Abstürze → aufgeben"); process.exit(1); return; }
-      log(`Plugin beendet (Code ${code}, Signal ${signal}) → Neustart in 5 s`);
-      setTimeout(start, 5000);
+      // 0.9.31: Ansteigende Wartezeit statt fester 5 s (gemessen 19.11.). Der Einzelfall kostet so 0,5 s statt 5 s –
+      // beim Absturz vom 11.11. war Apple Home dadurch ~3 s statt ~7,6 s weg. Fester kurzer Abstand wäre gefährlich:
+      // Sechs Abstürze passten dann in gut drei Sekunden, eine Netzunordnung beim Aufwachen würde also das ganze
+      // Budget verbrennen. So brauchen sechs Abstürze mindestens 18,5 s (gemessen 19,8 s).
+      const WARTEN = [500, 1000, 2000, 5000, 10000];
+      if (crashes.length > 5) {
+        // Früher: process.exit(1) – das war endgültig, niemand versuchte es je wieder. Jetzt: Pause und später erneut.
+        const spaet = Number(process.env.HB_WIEDERANLAUF_MS) || 600000;
+        log(`Zu viele Abstürze (${crashes.length} in 10 min) → Pause, nächster Versuch in ${Math.round(spaet / 1000)} s`);
+        crashes.length = 0;
+        setTimeout(start, spaet); // genau EIN Zeitgeber – zwei wären zwei Kinder (beim Messen am 19.11. gefunden)
+        return;
+      }
+      const w = WARTEN[Math.min(crashes.length - 1, WARTEN.length - 1)];
+      log(`Plugin beendet (Code ${code}, Signal ${signal}) → Neustart in ${w / 1000} s (Absturz ${crashes.length} in 10 min)`);
+      setTimeout(start, w);
     });
   };
 

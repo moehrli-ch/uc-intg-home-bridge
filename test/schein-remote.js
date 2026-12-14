@@ -57,7 +57,7 @@ const srv = http.createServer((req, res) => {
     if (kd && req.method === "DELETE") { const i = keys.findIndex((k) => k.key_id === decodeURIComponent(kd[1])); if (i >= 0) keys.splice(i, 1); return res.end("{}"); }
     if (u.pathname === "/mock/keys") return res.end(JSON.stringify(keys.map((k) => k.name)));
     // 0.9.12: Modell/Firmware (Seriennummer, Name und Adresse dürfen NICHT in die Diagnose)
-    if (u.pathname === "/api/pub/version") return res.end(JSON.stringify({ device_name: "Andys Remote", hostname: "UC-Remote3-ABC123", address: "10.0.0.7", api: "0.20.0", core: "0.62.1", ui: "0.70.1", os: "2.8.4", model: "UCR3" }));
+    if (u.pathname === "/api/pub/version") return res.end(JSON.stringify({ device_name: "Remote im Wohnzimmer", hostname: "UC-Remote3-ABC123", address: "10.0.0.7", api: "0.20.0", core: "0.62.1", ui: "0.70.1", os: "2.8.4", model: "UCR3" }));
     if (u.pathname === "/api/system") return res.end(JSON.stringify({ model_name: "Remote 3", model_number: "UCR3", serial_number: "SN-SECRET-42", hw_revision: "rev2" }));
     if (u.pathname === "/api/cfg/localization") return res.end(JSON.stringify({ language_code: process.env.MOCK_LANG || "de_DE", country_code: "CH" }));
     if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "bluetv_swisscom.main", name: { de: "Swisscom Blue TV" } }, { integration_id: "bluetv_swisscom_beta.main", name: { de: "Swisscom Blue TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));

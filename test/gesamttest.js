@@ -219,8 +219,12 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(k1.ok && k2.ok && keys1 - keys0 === 1, `Doppelklick „Verbinden“: ein Schlüssel statt zwei (${keys1 - keys0})`);
   const diag = await req("GET", P + "/api/diagnose");
   check(diag.recent_errors.some((l) => /Update fehlgeschlagen/.test(l)), "Diagnose: Update-Fehler steht in recent_errors");
-  check(diag.remote?.os === "2.8.4" && diag.remote?.model_name === "Remote 3" && !/SN-SECRET|Andys Remote|UC-Remote3-ABC|10\.0\.0\.7/.test(JSON.stringify(diag)), `Diagnose: Remote ${diag.remote?.model_name} / Firmware ${diag.remote?.os}, ohne Seriennummer, Name, Adresse`);
+  check(diag.remote?.os === "2.8.4" && diag.remote?.model_name === "Remote 3" && !/SN-SECRET|Remote im Wohnzimmer|UC-Remote3-ABC|10\.0\.0\.7/.test(JSON.stringify(diag)), `Diagnose: Remote ${diag.remote?.model_name} / Firmware ${diag.remote?.os}, ohne Seriennummer, Name, Adresse`);
   check(Array.isArray(diag.recent_errors) && diag.recent_errors.some((l) => /^\d{4}-\d\d-\d\dT.*nicht erzeugt/.test(l)), `Diagnose: letzte Fehler mit Zeit (${diag.recent_errors?.length})`);
+  // 0.9.30: /info ist ohne Anmeldung erreichbar – der Kopplungscode steht dort nur, solange noch nicht gekoppelt ist.
+  const infoGekoppelt = await req("GET", P + "/info");
+  check(infoGekoppelt.paired === true && !("pin" in infoGekoppelt), `/info zeigt den Kopplungscode nicht mehr, wenn gekoppelt (Feld pin ${"pin" in infoGekoppelt ? "da" : "weg"})`);
+  check(/^\d{3}-\d{2}-\d{3}$/.test(String((await req("GET", P + "/api/state")).pin || "")), "Einstellungsseite zeigt den Kopplungscode weiterhin (/api/state, Format der Home-App wird dort erst angezeigt)");
   check(!/\d{3}-\d{2}-\d{3}|\b\d{4}-\d{4}\b|X-HM:\/\/[0-9A-Z]|testkey/.test(JSON.stringify(diag)) && /^1\.\d+$/.test(diag.energie?.baustein || ""), "Diagnose ohne Code, Setup-Link und Schlüssel, mit Energie-Bericht");
   console.log(fails ? `\n❌ ${fails} Fehler` : "\n✅ alles bestanden (Befehle an die Schein-Remote: siehe deren Ausgabe)");
   process.exit(fails ? 1 : 0);

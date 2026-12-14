@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.9.32 – 2026-12-14
+- **Licence texts of three libraries were missing from the package.** The build dropped every `*.md` file inside
+  `node_modules`, which also removed `ms/license.md`, `sax/LICENSE.md` and `source-map-support/LICENSE.md`.
+  MIT and Blue Oak require the licence text to travel with the software, so the package now keeps every
+  `LICENSE`/`LICENCE`/`COPYING` file. Two further libraries (`node-persist`, `qrcode-generator`) ship no licence
+  file at all – their notices are now written out in `THIRD_PARTY_NOTICES.md`
+- The trademark note now also names Swisscom and blue TV, which the plugin mentions as an optional feature
+- The README no longer links to the blue TV integration: that plugin is not published, so the link led nowhere
+- **The version number now lives in `driver.json` and `package.json`** instead of only on the build command line. The
+  build refuses to run when the two disagree, and a version passed as an argument is only checked against them. Anyone
+  reading the source tree now sees the real version
+- README and all twelve installation guides no longer call remote firmware 2.9.3 "currently beta firmware" and no
+  longer send you to the *Beta updates* menu: the remote this was tested on now runs 2.14.0, five releases further on,
+  so the note was out of date. The requirement itself – firmware 2.9.3 or newer for updates that keep the pairing –
+  is unchanged
+- Nothing changes in how the plugin works; this version exists for the paperwork of the first public release
+
+  *Deutsch:* Nur Unterlagen und Rechtliches: drei Lizenztexte fehlten im Paket, weil der Paketbau alle
+  `.md`-Dateien wegwarf; jetzt bleiben Lizenzdateien drin. Zwei Bibliotheken ohne eigene Lizenzdatei stehen neu im
+  Hinweisblatt, der Markenhinweis nennt auch Swisscom und blue TV, der tote Link aufs Blue-TV-Plugin ist raus, und
+  die Versionsnummer steht jetzt fest in `driver.json`/`package.json`. Dazu sagen README und alle zwölf
+  Anleitungen nicht mehr, die Firmware 2.9.3 sei „zurzeit Beta" – hier läuft längst 2.14.0. An der Funktion ändert
+  sich nichts.
+
+## 0.9.31 – 2026-11-19
+- **Recovers faster and never gives up for good.** The plugin crashed once on 11 November, four seconds after the
+  remote woke up: the mDNS library throws when the network interfaces are briefly inconsistent. The watchdog
+  restarted it, but Apple Home was gone for about 7.6 s. The restart delay now rises (0.5 · 1 · 2 · 5 · 10 s)
+  instead of always waiting 5 s, so a single crash costs about 3 s – and six crashes still need at least 18.5 s,
+  so a few seconds of network disorder cannot burn the whole budget
+- After six crashes in ten minutes the watchdog used to stop for good; it now pauses and tries again after ten
+  minutes, with a clear log line
+- A write error while logging (EPIPE, happens while the core shuts the driver down) no longer ends the process
+- The log now shows when the remote subscribes to entities, and how long refreshing the states after a wake takes
+
+## 0.9.30 – 2026-11-19
+- The info page of the plugin (`:9561/info`, reachable without logging in when no access code is set) no longer
+  contains the HomeKit pairing code once the bridge is paired. It is still there before pairing, where it is needed,
+  and the settings page still shows it. Same rule the diagnostics file already follows
+
 ## 0.9.29 – 2026-10-20
 - The bridge name is back in the setup: it is now the heading of the QR code field in the pairing step, where you
   look for it in the Home app – as a heading it costs no height
@@ -90,6 +130,14 @@ Beta feedback (Issue 4) – thanks!
   „Neu beginnen“ nach dem Löschen; QR-Code in der Einrichtung; eigene Seite heisst „Einstellungsseite der Home Bridge“;
   Aktionen mit „– Ein/Aus“; Anleitung sagt bei jedem Schritt, wo
 
+## 0.9.19 – 2026-10-10 (internal, not released)
+Beta feedback (Issue 4) – first step, superseded the same evening
+- Same subjects as 0.9.20: no automatic "Home 1" switch on new installations, bridge name follows the remote model,
+  **Start over** after the integration was deleted, and **Save all** instead of a restart per section
+- Not released: work on Issue 4 went on for another 24 minutes (QR code in the setup, renaming on the Remote Two,
+  the plugin's own page renamed), so 0.9.20 carried all of it to GitHub and this package only reached the test lab
+- *Deutsch:* nur ans Test-Labor; Inhalt ging mit 0.9.20 hinaus
+
 ## 0.9.18 – 2026-10-10
 - Activity switches no longer drop to "off" for a few seconds while an activity starts or stops (Issue 3). Only the final
   states ON/OFF count; in between, the switch keeps what you chose in the Home app
@@ -98,6 +146,14 @@ Beta feedback (Issue 4) – thanks!
   taken over the entities after the setup (at most 60 s)
 - "Activity is already running" from the remote is no longer reported as an error
 - *Deutsch:* Aktivitätsschalter springen beim Starten nicht mehr kurz auf aus; kein Neustart mitten in der Einrichtung
+
+## 0.9.17 – 2026-10-10 (internal, not released)
+Issues 2 and 3 – first step, superseded after the test lab's check
+- Same subjects as 0.9.18: an activity reporting an intermediate state (RUNNING) no longer counts as "off", and no
+  restart while the remote is still waiting for the result of the setup
+- Not released: the test lab reproduced both and the fix for Issue 2 was improved afterwards (the restart now waits
+  until the remote has subscribed to the entities), so 0.9.18 eight minutes later was the released one
+- *Deutsch:* nur ans Test-Labor; Inhalt ging mit 0.9.18 hinaus
 
 ## 0.9.16 – 2026-10-10
 - Pairing code shown everywhere in the format of the Home app (1234-5678)
@@ -111,6 +167,14 @@ Beta feedback (Issue 4) – thanks!
   (such a key is cleaned up the next time you connect)
 - *Deutsch:* Verbinden mit der Remote scheiterte nach Löschen und Neuinstallation mit „ALREADY_EXISTS“ – behoben (#1)
 
+## 0.9.14 – 2026-10-10 (internal, not released)
+Fix (#1) – first step, superseded three minutes later
+- Same subject as 0.9.15: the access keys of the remote are read page by page, so an old key on a later page is found
+  and replaced
+- Not released: cleaning up emergency key names was added right after, so 0.9.15 was the package that went to GitHub
+  and this one only reached the test lab
+- *Deutsch:* nur ans Test-Labor; Inhalt ging mit 0.9.15 hinaus
+
 ## 0.9.13 – 2026-10-10
 - Fix: the bridge no longer offers its own home switches as "functions of the remote" (since the new integration ID)
 - Tests run on their own ports (configurable), so they can run next to other services
@@ -120,6 +184,14 @@ Beta feedback (Issue 4) – thanks!
   (also failed updates, crashes and lost connections)
 - *Deutsch:* Die eigenen Home-Schalter erscheinen nicht mehr in der Funktionsliste; Tests auf eigenen Ports; Meldeformulare,
   Beta-Checkliste, Diagnose mit Remote-Modell, Firmware und letzten Fehlern
+
+## 0.9.12 – 2026-10-10 (internal, not released)
+- Same subjects as 0.9.13: the bridge no longer offers its own home switches as "functions of the remote" (the filter
+  only knew the old integration ID), tests run on their own ports, and the diagnostics file carries the remote's model
+  and firmware
+- Not released: the beta trial run in the test lab found more to add (failed updates and crashes belong in the
+  diagnostics, README says where the address is), so all of it went out as 0.9.13 the same morning
+- *Deutsch:* nur ans Test-Labor; Inhalt ging mit 0.9.13 hinaus
 
 ## 0.9.11 – 2026-10-06
 - Box keys: if TV-Box Plus is restarting (update), the bridge reports it and does not open its own connection

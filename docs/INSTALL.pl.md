@@ -24,7 +24,7 @@ Przenosi aktywności, makra i przełączniki pilota do **Apple Dom** – sterowa
 Strona ustawień Home Bridge → **Ustawienia** → wpisz **PIN konfiguratora webowego** (kod cyfrowy, na pilocie w Ustawienia → Konfigurator webowy) → **Połącz z pilotem** (jednorazowo, PIN nie jest zapisywany). Następnie zaznacz aktywności, makra i przełączniki w **Funkcje** → **Zapisz wszystko**. Własne przełączniki dla przycisków tworzysz w **Przełączniki**.
 
 ## Aktualizacje
-**Firmware pilota 2.9.3 lub nowszy** (na razie firmware beta – konfigurator webowy, po angielsku → **Settings → General → Software update → Beta updates**): konfigurator webowy (wyświetla się po angielsku) → **Integrations → + Add new → Install custom** → wybierz nowy pakiet → zaznacz **„Update installed integration”**. Ustawienia i parowanie zostają.
+**Firmware pilota 2.9.3 lub nowszy**: konfigurator webowy (wyświetla się po angielsku) → **Integrations → + Add new → Install custom** → wybierz nowy pakiet → zaznacz **„Update installed integration”**. Ustawienia i parowanie zostają.
 
 **Starszy firmware** (bez tego pola): albo najpierw zaktualizuj firmware pilota, **albo** usuń integrację i zainstaluj ją ponownie. Wtedy trzeba wszystko ustawić od nowa: usunąć mostek w aplikacji Dom (mostek → ustawienia → Usuń mostek), sparować ponownie kodem QR, ponownie wybrać przełączniki i funkcje na stronie ustawień i utworzyć od nowa automatyzacje w aplikacji Dom.
 

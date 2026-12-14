@@ -24,7 +24,7 @@ Lleva actividades, macros e interruptores de tu mando a **Apple Casa** – contr
 Página de ajustes de Home Bridge → **Ajustes** → introducir el **PIN del configurador web** (código numérico, en el mando en Ajustes → Configurador web) → **Conectar con el mando** (una vez, el PIN no se guarda). Después marcar actividades, macros e interruptores en **Funciones** → **Guardar todo**. Tus propios interruptores para las teclas se crean en **Interruptores**.
 
 ## Actualizaciones
-**Firmware del mando 2.9.3 o más reciente** (por ahora firmware beta – configurador web, en inglés → **Settings → General → Software update → Beta updates**): configurador web (se muestra en inglés) → **Integrations → + Add new → Install custom** → elegir el paquete nuevo → marcar **"Update installed integration"**. Los ajustes y el emparejamiento se mantienen.
+**Firmware del mando 2.9.3 o más reciente**: configurador web (se muestra en inglés) → **Integrations → + Add new → Install custom** → elegir el paquete nuevo → marcar **"Update installed integration"**. Los ajustes y el emparejamiento se mantienen.
 
 **Firmware más antiguo** (sin esta marca): o actualizas primero el firmware del mando, **o** borras la integración y la vuelves a instalar. Entonces hay que configurarlo todo de nuevo: eliminar el puente en la app Casa (puente → ajustes → Eliminar puente), emparejar de nuevo con el código QR, volver a elegir interruptores y funciones en la página de ajustes y crear de nuevo las automatizaciones en la app Casa.
 

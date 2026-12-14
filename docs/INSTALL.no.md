@@ -24,7 +24,7 @@ Tar aktiviteter, makroer og brytere fra fjernkontrollen inn i **Apple Hjem** –
 Innstillingssiden til Home Bridge → **Innstillinger** → skriv inn **Webkonfiguratorens PIN** (tallkode, vises på fjernkontrollen under Innstillinger → Webkonfigurator) → **Koble til fjernkontrollen** (én gang, PIN lagres ikke). Kryss deretter av aktiviteter, makroer og brytere under **Funksjoner** → **Lagre alt**. Egne brytere for knappene lager du under **Brytere**.
 
 ## Oppdateringer
-**Fjernkontrollens fastvare 2.9.3 eller nyere** (foreløpig betafastvare – webkonfiguratoren, på engelsk → **Settings → General → Software update → Beta updates**): webkonfiguratoren (vises på engelsk) → **Integrations → + Add new → Install custom** → velg den nye pakken → kryss av for **"Update installed integration"**. Innstillinger og paring beholdes.
+**Fjernkontrollens fastvare 2.9.3 eller nyere**: webkonfiguratoren (vises på engelsk) → **Integrations → + Add new → Install custom** → velg den nye pakken → kryss av for **"Update installed integration"**. Innstillinger og paring beholdes.
 
 **Eldre fastvare** (uten dette krysset): oppdater enten fjernkontrollens fastvare først, **eller** slett integrasjonen og installer den på nytt. Da må du sette opp alt på nytt: fjern broen i Hjem-appen (bro → innstillinger → Fjern bro), par på nytt med QR-koden, velg brytere og funksjoner på nytt på innstillingssiden og lag automasjonene i Hjem-appen på nytt.
 

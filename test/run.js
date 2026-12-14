@@ -1,5 +1,5 @@
 "use strict";
-// `npm test`: Namenstests, dann Gesamttest mit Schein-Remote – ohne echte Remote, ohne iPhone, ohne Netz nach aussen.
+// `npm test`: Namenstests, Überwachung, dann Gesamttest mit Schein-Remote – ohne echte Remote, ohne iPhone, ohne Netz nach aussen.
 // Startet test/schein-remote.js (8799, /now auf 9556) und das Plugin (driver.js, 9560/9561, HomeKit 51826) mit einem
 // leeren Konfig-Ordner, lässt test/gesamttest.js wie ein neuer Nutzer durchlaufen und räumt danach alles weg.
 const { spawn, spawnSync } = require("child_process");
@@ -29,6 +29,9 @@ process.on("SIGINT", () => process.exit(130));
 (async () => {
   const unit = spawnSync(process.execPath, [path.join(__dirname, "namen.test.js")], { stdio: "inherit" });
   if (unit.status !== 0) process.exit(unit.status || 1);
+  // 0.9.31: Überwachung (Wartezeiten, Pause, später Wiederanlauf) – braucht ~30 s, kein Netz, keine Remote
+  const sup = spawnSync(process.execPath, [path.join(__dirname, "ueberwachung.test.js")], { stdio: "inherit" });
+  if (sup.status !== 0) process.exit(sup.status || 1);
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "home-bridge-test-"));
   console.log(`\nGesamttest (Konfig-Ordner ${dir})`);

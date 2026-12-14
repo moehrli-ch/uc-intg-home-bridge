@@ -44,7 +44,9 @@ const TVBOX_PORT = +process.env.TVBOX_PORT || 9556; // TV-Box Plus: /now, /info,
 const LOGFILE = path.join(DIR, "applehome.log");
 function log(...a) {
   const line = new Date().toISOString() + " " + a.map((x) => (typeof x === "string" ? x : util.inspect(x, { depth: 3, breakLength: 200 }))).join(" ");
-  console.log(line);
+  // 0.9.31: Beim Abräumen durch den Kern ist die Ausgabe schon zu – ein Schreibfehler darf uns nicht beenden
+  // (Absturz 11.11. 21:35 „write EPIPE“). Nur genau diese Fälle, jeder andere Fehler fliegt weiter.
+  try { console.log(line); } catch (e) { if (e?.code !== "EPIPE" && e?.code !== "EBADF") throw e; }
   try {
     if (fs.existsSync(LOGFILE) && fs.statSync(LOGFILE).size > 512 * 1024) fs.renameSync(LOGFILE, LOGFILE + ".1");
     fs.appendFileSync(LOGFILE, line + "\n");
@@ -846,6 +848,7 @@ setInterval(autoUpdate, 5 * 60000).unref();
 
 api.on(uc.Events.Connect, async () => { await api.setDeviceState(uc.DeviceStates.Connected); pushInfo(true); });
 api.on(uc.Events.SubscribeEntities, (ids) => {
+  log(`Remote abonniert Entities: ${ids ? ids.length : "alle"}`); // 0.9.31: zeigt, wann die Remote uns anspricht
   if (!ids || ids.includes(ID.info)) pushInfo(true);
   if (setupBusyUntil > Date.now()) setupBusyUntil = Math.min(setupBusyUntil, Date.now() + 10000); // Einrichtung fertig (Issue 2); 0.9.25: 10 s statt 3 s, die Remote lädt danach noch Entities (Test-Labor)
 });
@@ -856,7 +859,14 @@ strom = stromsparen({
   remote: (process.env.UC_CORE_URL || "http://127.0.0.1").replace(/^https?:\/\//, ""), // Test: Schein-Remote
   stufe: () => (cfg.stromsparen === "aus" ? "aus" : "normal"),
   schluessel: () => cfg.apiKey || "",
-  wach: (von) => { if (von === "schlaf") live.watchIds([...live.watch]).catch(() => {}); }, // nach Tiefschlaf Zustände auffrischen
+  // nach Tiefschlaf Zustände auffrischen. 0.9.31: Dauer und Anzahl protokollieren – das ist unsere einzige
+  // Nachholarbeit beim Auftauen (ein Aufruf je Entity, nacheinander). Erst messen, dann allenfalls verzögern.
+  wach: (von) => {
+    if (von !== "schlaf") return;
+    const ids = [...live.watch], t0 = Date.now();
+    live.watchIds(ids).then(() => log(`Zustände nach dem Aufwachen aufgefrischt: ${ids.length} in ${Date.now() - t0} ms`))
+      .catch((e) => log(`Zustände nach dem Aufwachen: ${ids.length} angefragt, abgebrochen nach ${Date.now() - t0} ms – ${e.message}`));
+  },
 });
 api.init(info, setupHandler);
 
@@ -1060,8 +1070,11 @@ require("http").createServer(async (req, res) => {
     return res.end(JSON.stringify(d, null, 2));
   }
   if (u.pathname === "/info") {
+    // 0.9.30: Der Kopplungscode steht hier nur, solange er zum Koppeln gebraucht wird (noch nicht gekoppelt).
+    // Ist die Bridge gekoppelt, gehört er nicht in eine Auskunftsseite – wie in der Diagnose, die ihn nie zeigt.
+    // Auf der Einstellungsseite (/api/state) steht er weiterhin; das ist der Ort, wo man ihn sucht.
     const m = process.memoryUsage();
-    return json({ version: info.version, node: process.version, arch: process.arch, pin: cfg.pin, paired, advertiser: cfg.advertiser, lang: L,
+    return json({ version: info.version, node: process.version, arch: process.arch, ...(paired ? {} : { pin: cfg.pin }), paired, advertiser: cfg.advertiser, lang: L,
       uptime_s: Math.round((Date.now() - T0) / 1000), rss_mb: +(m.rss / 1048576).toFixed(1), conns, live: live.connected,
       bluetvOn: BT, bluetv: { state: bt.stable || bt.st, line: bt.line, ad: bt.ad }, home: state.home });
   }

@@ -24,7 +24,7 @@ Amène les activités, macros et interrupteurs de votre télécommande dans **Ap
 Page de réglages Home Bridge → **Réglages** → saisir le **PIN du configurateur web** (code chiffré, affiché sur la télécommande sous Réglages → Configurateur web) → **Connecter à la télécommande** (une fois, le PIN n'est pas enregistré). Puis cocher activités, macros et interrupteurs sous **Fonctions** → **Tout enregistrer**. Vos propres interrupteurs pour les touches se créent sous **Interrupteurs**.
 
 ## Mises à jour
-**Firmware de la télécommande 2.9.3 ou plus récent** (actuellement firmware bêta – configurateur web → **Paramètres → Général → Mise à jour logicielle → Mises à jour beta**) : configurateur web → **Intégrations → + Ajouter nouveau → Installer une intégration personnalisée** (ou « Installer un custom ») → choisir le nouveau paquet → cocher **« Mise à jour de l'intégration installée »**. Les réglages et l'appairage sont conservés.
+**Firmware de la télécommande 2.9.3 ou plus récent** : configurateur web → **Intégrations → + Ajouter nouveau → Installer une intégration personnalisée** (ou « Installer un custom ») → choisir le nouveau paquet → cocher **« Mise à jour de l'intégration installée »**. Les réglages et l'appairage sont conservés.
 
 **Firmware plus ancien** (sans cette case) : soit mettre d'abord à jour le firmware de la télécommande, **soit** supprimer l'intégration et la réinstaller. Il faut alors tout refaire : supprimer le pont dans l'app Maison (pont → réglages → Supprimer le pont), appairer à nouveau avec le code QR, choisir à nouveau interrupteurs et fonctions sur la page de réglages et recréer les automatisations dans l'app Maison.
 

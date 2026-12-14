@@ -1,6 +1,6 @@
 {
   "name": "uc-intg-home-bridge",
-  "version": "0.9.29",
+  "version": "0.9.32",
   "description": "Home Bridge for Remote 3 – HomeKit bridge for Apple Home (unofficial, not certified)",
   "main": "driver.js",
   "type": "commonjs",
@@ -17,8 +17,8 @@
     "hap-nodejs": "0.14.3",
     "qrcode-generator": "^2.0.4"
   },
-  "license": "MIT",
   "devDependencies": {
     "hap-controller": "0.10.2"
-  }
+  },
+  "license": "MIT"
 }

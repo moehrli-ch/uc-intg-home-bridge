@@ -24,7 +24,7 @@ Bringt Aktivitäten, Makros und Schalter deiner Remote in **Apple Home** – ste
 Einstellungsseite der Home Bridge → **Einstellungen** → **PIN des Web-Konfigurators** (Zahlencode, steht auf der Remote unter Einstellungen → Web-Konfigurator) eingeben → **Mit der Remote verbinden** (einmal, die PIN wird nicht gespeichert). Dann unter **Funktionen** Aktivitäten, Makros und Schalter ankreuzen → **Alles speichern**. Eigene Home-Schalter für Remote-Tasten legst du unter **Schalter** an.
 
 ## Updates
-**Remote-Firmware 2.9.3 oder neuer** (zurzeit Beta-Firmware – Web-Konfigurator → **Einstellungen → Allgemein → Software-Aktualisierung → Beta-Updates**): Web-Konfigurator → **Integrationen → + Neu hinzufügen → Eigene installieren** → das neue Paket wählen → Häkchen **„Installierte Integration aktualisieren“** setzen. Einstellungen und Kopplung bleiben.
+**Remote-Firmware 2.9.3 oder neuer**: Web-Konfigurator → **Integrationen → + Neu hinzufügen → Eigene installieren** → das neue Paket wählen → Häkchen **„Installierte Integration aktualisieren“** setzen. Einstellungen und Kopplung bleiben.
 
 **Ältere Firmware** (ohne dieses Häkchen): entweder zuerst die Remote-Firmware aktualisieren, **oder** die Integration löschen und neu installieren. Dann musst du neu einrichten: in der Home-App die Bridge entfernen (Bridge → Einstellungen → Bridge entfernen), mit dem QR-Code neu koppeln, auf der Einstellungsseite Schalter und Funktionen neu wählen und die Automationen in der Home-App neu anlegen.
 

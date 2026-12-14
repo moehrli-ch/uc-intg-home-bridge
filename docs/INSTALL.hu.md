@@ -24,7 +24,7 @@ A távirányító tevékenységeit, makróit és kapcsolóit az **Apple Otthon**
 A Home Bridge beállítási oldala → **Beállítások** → add meg: **A webes konfigurátor PIN-kódja** (számkód, a távirányítón: Beállítások → Webes konfigurátor) → **Csatlakozás a távirányítóhoz** (egyszer, a PIN nem tárolódik). Ezután jelöld be a tevékenységeket, makrókat és kapcsolókat itt: **Funkciók** → **Összes mentése**. Saját kapcsolókat a gombokhoz itt hozhatsz létre: **Kapcsolók**.
 
 ## Frissítések
-**A távirányító 2.9.3-as vagy újabb firmware-je** (jelenleg béta firmware – webes konfigurátor → **Beállítások → Általános → Szoftverfrissítés → Béta frissítések**): webes konfigurátor → **Integrációk → + Új hozzáadása → Egyedi telepítése** → válaszd ki az új csomagot → jelöld be: **„A telepített integráció frissítése”**. A beállítások és a párosítás megmaradnak.
+**A távirányító 2.9.3-as vagy újabb firmware-je**: webes konfigurátor → **Integrációk → + Új hozzáadása → Egyedi telepítése** → válaszd ki az új csomagot → jelöld be: **„A telepített integráció frissítése”**. A beállítások és a párosítás megmaradnak.
 
 **Régebbi firmware** (e jelölőnégyzet nélkül): vagy előbb frissítsd a távirányító firmware-jét, **vagy** töröld az integrációt és telepítsd újra. Ekkor mindent újra be kell állítani: távolítsd el a hidat az Otthon appban (híd → beállítások → Híd eltávolítása), párosítsd újra a QR-kóddal, a beállítási oldalon válaszd ki újra a kapcsolókat és funkciókat, és hozd létre újra az automatizálásokat az Otthon appban.
 

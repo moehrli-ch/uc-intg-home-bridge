@@ -22,8 +22,8 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
   remote macro or activity.
 - **"Follows activity":** a home switch is on while an activity runs – e.g. *Blu-ray starts → blinds down*.
 - **Push button mode** for scenes (turns itself off after 1 s), e.g. *"Living room Northern Lights"*.
-- **Optional – Swisscom blue TV** (only if the [blue TV integration](https://github.com/moehrli-ch/uc-intg-swisscom-bluetv)
-  is installed; detected automatically): buttons *Ad starts*, *Ad over*, *Mandatory ad starts*, *Pause starts*,
+- **Optional – Swisscom blue TV** – needs my separate blue TV integration, which is not published yet; when it is
+  installed it is detected automatically: buttons *Ad starts*, *Ad over*, *Mandatory ad starts*, *Pause starts*,
   *Playing again*, sensors *Ad running*, *Blue TV paused*, *Movie playing* (blue TV 0.5.3+), and a *Blue TV* play/pause switch – e.g.
   **pause → hallway light on**, **ad → lights brighter**.
 - Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
@@ -60,7 +60,7 @@ You work in **three places** – each step says where:
 
 Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI-HILFE.md#prompt-to-copy-english)
 
-> ⚠️ **New version – remote firmware 2.9.3 or newer** (currently beta firmware): upload the new package the same way and
+> ⚠️ **New version – remote firmware 2.9.3 or newer:** upload the new package the same way and
 > tick **"Update installed integration"** – settings and pairing stay. **Older firmware:** update the remote first, **or**
 > delete the integration and install it again – then remove the bridge in the Home app, pair again with the QR code and
 > choose switches and functions again. Details: [docs/INSTALL.en.md](docs/INSTALL.en.md#updates).
@@ -147,7 +147,7 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 
 Lieber geführt? Prompt für Claude & Co. zum Kopieren: [docs/KI-HILFE.md](docs/KI-HILFE.md)
 
-**Neue Version – Remote-Firmware ab 2.9.3** (zurzeit Beta-Firmware): das neue Paket gleich hochladen und **„Installierte
+**Neue Version – Remote-Firmware ab 2.9.3:** das neue Paket gleich hochladen und **„Installierte
 Integration aktualisieren“** ankreuzen – Einstellungen und Kopplung bleiben. **Ältere Firmware:** zuerst die Remote aktualisieren
 **oder** die Integration löschen und neu installieren – dann in der Home-App die Bridge entfernen, mit dem QR-Code neu koppeln
 und Schalter und Funktionen neu wählen. Details: [docs/INSTALL.de.md](docs/INSTALL.de.md#updates).

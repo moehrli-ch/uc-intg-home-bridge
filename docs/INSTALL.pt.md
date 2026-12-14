@@ -24,7 +24,7 @@ Leva atividades, macros e interruptores do comando para a **Apple Casa** – con
 Página de definições da Home Bridge → **Definições** → introduzir o **PIN do configurador web** (código numérico, no comando em Definições → Configurador web) → **Ligar ao comando** (uma vez, o PIN não é guardado). Depois marcar atividades, macros e interruptores em **Funções** → **Guardar tudo**. Os teus interruptores para as teclas criam-se em **Interruptores**.
 
 ## Atualizações
-**Firmware do comando 2.9.3 ou mais recente** (por agora firmware beta – configurador web, em inglês → **Settings → General → Software update → Beta updates**): configurador web (aparece em inglês) → **Integrations → + Add new → Install custom** → escolher o pacote novo → marcar **"Update installed integration"**. As definições e o emparelhamento mantêm-se.
+**Firmware do comando 2.9.3 ou mais recente**: configurador web (aparece em inglês) → **Integrations → + Add new → Install custom** → escolher o pacote novo → marcar **"Update installed integration"**. As definições e o emparelhamento mantêm-se.
 
 **Firmware mais antigo** (sem esta marca): ou atualizas primeiro o firmware do comando, **ou** apagas a integração e voltas a instalá-la. Depois tens de configurar tudo de novo: remover a ponte na app Casa (ponte → definições → Remover ponte), emparelhar de novo com o código QR, voltar a escolher interruptores e funções na página de definições e criar de novo as automatizações na app Casa.
 
