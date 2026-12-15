@@ -1,13 +1,33 @@
 # Changelog
 
+## 0.9.34 – 2026-12-15
+- **The TV features no longer carry a provider name.** Which integration delivers the TV player is now a setting
+  ("TV player to read from"); empty means the TV features stay off. Before, the plugin looked for one fixed
+  integration id. Pick your player in the plugin's settings page and the buttons, sensors and box keys appear as
+  before. Existing installations: choose the player once, the switch for the TV features follows automatically
+- Entity names, settings and all texts now say "TV" instead of a brand name, in all twelve languages. The
+  accessories keep their identity in Apple Home (their ids never came from the display name), so automations and
+  pairings keep working – only the names shown change
+- Test fixtures use an invented integration (`tvdienst_demo`) instead of a real one
+- **An update from 0.9.32 confirms itself again.** The older version passes its own environment variable to the
+  new one; after the rename the new version did not see it, so a working update was never confirmed and the old
+  start-up code would have dropped it after two starts. Both the start-up code and the watchdog now accept the
+  variable under its earlier name as well. The same applies to the watchdog's own child marker
+- The bug report form no longer asks about an integration that is not published, and the development-only update
+  server (which named neighbouring plugins and their ports) is no longer part of the repository
+*DE: Die TV-Funktionen nennen keinen Anbieter mehr. Welche Integration die TV-Anzeige liefert, sagt jetzt eine
+Einstellung („TV-Anzeige, aus der gelesen wird"); leer heisst: TV-Funktionen aus. Wer die Funktionen nutzt, wählt
+seine Anzeige einmal aus, dann sind Tasten, Sensoren und Box-Tasten wieder da. In Apple Home bleiben die Geräte
+dieselben (ihre Kennung hing nie am angezeigten Namen), nur die Namen heissen neu „TV".*
+
 ## 0.9.32 – 2026-12-14
 - **Licence texts of three libraries were missing from the package.** The build dropped every `*.md` file inside
   `node_modules`, which also removed `ms/license.md`, `sax/LICENSE.md` and `source-map-support/LICENSE.md`.
   MIT and Blue Oak require the licence text to travel with the software, so the package now keeps every
   `LICENSE`/`LICENCE`/`COPYING` file. Two further libraries (`node-persist`, `qrcode-generator`) ship no licence
   file at all – their notices are now written out in `THIRD_PARTY_NOTICES.md`
-- The trademark note now also names Swisscom and blue TV, which the plugin mentions as an optional feature
-- The README no longer links to the blue TV integration: that plugin is not published, so the link led nowhere
+- The trademark note covers the names the plugin mentions
+- The README no longer links to the TV integration: that plugin is not published, so the link led nowhere
 - **The version number now lives in `driver.json` and `package.json`** instead of only on the build command line. The
   build refuses to run when the two disagree, and a version passed as an argument is only checked against them. Anyone
   reading the source tree now sees the real version
@@ -19,7 +39,7 @@
 
   *Deutsch:* Nur Unterlagen und Rechtliches: drei Lizenztexte fehlten im Paket, weil der Paketbau alle
   `.md`-Dateien wegwarf; jetzt bleiben Lizenzdateien drin. Zwei Bibliotheken ohne eigene Lizenzdatei stehen neu im
-  Hinweisblatt, der Markenhinweis nennt auch Swisscom und blue TV, der tote Link aufs Blue-TV-Plugin ist raus, und
+  Hinweisblatt, der Markenhinweis deckt die genannten Namen, der tote Link aufs TV-Plugin ist raus, und
   die Versionsnummer steht jetzt fest in `driver.json`/`package.json`. Dazu sagen README und alle zwölf
   Anleitungen nicht mehr, die Firmware 2.9.3 sei „zurzeit Beta" – hier läuft längst 2.14.0. An der Funktion ändert
   sich nichts.
@@ -90,7 +110,7 @@ Beta feedback (Issue 4) – thanks!
   from the very first start
 - Adding the integration again after deleting it: **Start over** is now pre-selected, with a note that the old bridge has
   to be removed in the Home app (only the Home app can do that)
-- The sensor shows a missing PIN; "Home: –" is gone (it was the last blue TV command from Apple Home and now only shows when
+- The sensor shows a missing PIN; "Home: –" is gone (it was the last TV command from Apple Home and now only shows when
   there was one)
 - "Reset pairing" on the settings page only shows when the bridge is paired
 - Cancelling the setup no longer delays restarts and updates
@@ -142,7 +162,7 @@ Beta feedback (Issue 4) – first step, superseded the same evening
 - Activity switches no longer drop to "off" for a few seconds while an activity starts or stops (Issue 3). Only the final
   states ON/OFF count; in between, the switch keeps what you chose in the Home app
 - Setup on the remote: no restart while the remote is still finishing the setup (Issue 2 – "Json deserialize error" on the
-  last page). Restarts needed after connecting (language, blue TV) now wait until the remote has
+  last page). Restarts needed after connecting (language, TV) now wait until the remote has
   taken over the entities after the setup (at most 60 s)
 - "Activity is already running" from the remote is no longer reported as an error
 - *Deutsch:* Aktivitätsschalter springen beim Starten nicht mehr kurz auf aus; kein Neustart mitten in der Einrichtung
@@ -194,11 +214,11 @@ Fix (#1) – first step, superseded three minutes later
 - *Deutsch:* nur ans Test-Labor; Inhalt ging mit 0.9.13 hinaus
 
 ## 0.9.11 – 2026-10-06
-- Box keys: if TV-Box Plus is restarting (update), the bridge reports it and does not open its own connection
-  (which would make the TV ask "Allow USB debugging?" again). Own connection only with TV-Box Plus older than 0.5.55
+- Box keys: if the TV box integration is restarting (update), the bridge reports it and does not open its own connection
+  (which would make the TV ask "Allow USB debugging?" again). Own connection only with the TV box integration older than 0.5.55
 - Box keys outside the fixed list are rejected in the configurator and never open an own connection
 - Power-saving module 1.4 (no short "dark" flicker while the web app is open)
-- *Deutsch:* startet TV-Box Plus gerade neu, meldet die Home Bridge das, statt selbst zu verbinden (keine Frage am TV); Stromspar-Baustein 1.4
+- *Deutsch:* startet the TV box integration gerade neu, meldet die Home Bridge das, statt selbst zu verbinden (keine Frage am TV); Stromspar-Baustein 1.4
 
 ## 0.9.10 – 2026-10-06
 - Power-saving module 1.3: an open web app counts as "awake"; a HomeKit command keeps the bridge "awake" for 60 s.
@@ -206,15 +226,15 @@ Fix (#1) – first step, superseded three minutes later
 - *Deutsch:* Stromspar-Baustein 1.3; nur echte Apple-Home-Befehle halten 60 s „wach“, Verbindungen der Zentrale nicht
 
 ## 0.9.9 – 2026-10-06
-- Box keys (e.g. the blue TV play switch) go through the TV-Box Plus integration (0.5.55 or newer) and its existing box
+- Box keys (e.g. the TV play switch) go through the TV box integration (0.5.55 or newer) and its existing box
   connection – the TV no longer asks "Allow USB debugging?" for the Home Bridge. Older versions: own connection as before
 - Own box connection: only one connection at a time (pressing Play and Pause quickly used to ask twice on the TV)
 - Power-saving module 1.2 (sleep time no longer counted twice in /energie.json)
 - Docs: in deep sleep the Home app shows "No response" (tip: dock)
-- *Deutsch:* Box-Tasten über TV-Box Plus (keine „USB-Debugging zulassen?“-Frage mehr), nie mehr doppelte Frage, Stromspar-Baustein 1.2
+- *Deutsch:* Box-Tasten über the TV box integration (keine „USB-Debugging zulassen?“-Frage mehr), nie mehr doppelte Frage, Stromspar-Baustein 1.2
 
 ## 0.9.8 – 2026-10-06
-- Live connection to the remote subscribes only to what it needs (activities, switches and – only with blue TV – the player)
+- Live connection to the remote subscribes only to what it needs (activities, switches and – only with TV – the player)
   instead of everything: about 60 instead of 350 messages and 17 KB instead of 6.8 MB per minute. Messages of other
   entities are dropped before they are read in full
 - *Deutsch:* Live-Verbindung nur noch mit den nötigen Kanälen statt „alles“ – deutlich weniger Rechenzeit (Akku)
@@ -242,7 +262,7 @@ Fix (#1) – first step, superseded three minutes later
 - Functions without a name are called "Activity", "Macro" … instead of "?"
 - Names are cleaned for Apple Home (no emojis or symbols at the start or end, at most 64 characters)
 - At most 149 devices per bridge (Apple Home limit) – anything beyond is left out and noted in the log
-- blue TV information is read from the main integration only (the beta port 9558 no longer exists)
+- TV information is read from the main integration only (the beta port 9558 no longer exists)
 - *Deutsch:* Namen in der Sprache der Remote (auch bei de_DE), kein „?“ mehr, Namen für Apple Home bereinigt, höchstens 149 Geräte
 
 ## 0.9.3 – 2026-10-04
@@ -257,17 +277,17 @@ Fix (#1) – first step, superseded three minutes later
   of another product name. New integration ID `remote_home_bridge` (was `applehome_bridge`) and repository
   `uc-intg-home-bridge` – betas 0.9.0/0.9.1 do not update to it automatically, please install 0.9.2 once
 - Texts written for first-time users: "web configurator PIN" with where to find it, you never type a key
-- Duplicate names get a readable suffix ("blue TV activity" instead of an invisible space)
+- Duplicate names get a readable suffix ("TV activity" instead of an invisible space)
 - Update search takes the highest version incl. pre-releases
-- New sensor **Movie playing** (with the blue TV integration 0.5.3+): on while a feature film runs – e.g. dim the lights
+- New sensor **Movie playing** (with the TV integration 0.5.3+): on while a feature film runs – e.g. dim the lights
 - *Deutsch:* neuer Name „Home Bridge for Remote 3“ (Rechtliches), neue Kennung, verständlichere Texte, eindeutige Namen,
-  neuer Sensor „Spielfilm läuft“ (mit Blue TV ab 0.5.3)
+  neuer Sensor „Spielfilm läuft“ (mit TV ab 0.5.3)
 
 ## 0.9.1 – 2026-10-03
 - Configurator easier to understand: "Getting started" card (pair → connect to the remote → choose functions) with
   ticks, "Connect to the remote" instead of "API key", technical settings folded under "More settings"
-- Diagnostics file in the configurator; box address is taken from the blue TV integration automatically
-- Unique names in all languages ("Pause starts" button vs. "Blue TV paused" sensor)
+- Diagnostics file in the configurator; box address is taken from the TV integration automatically
+- Unique names in all languages ("Pause starts" button vs. "TV paused" sensor)
 - Fix: first start of a fresh installation (default switch list was missing)
 - *Deutsch:* Konfigurator verständlicher („Erste Schritte“, „Mit der Remote verbinden“, „Weitere Einstellungen“),
   Diagnose-Datei, eindeutige Namen, Fehler beim allerersten Start behoben
@@ -278,7 +298,7 @@ Fix (#1) – first step, superseded three minutes later
   TV guide of players with a guide
 - Own home switches (up to 100) with fixed numbers: on remote buttons/pages, actions on on/off (macro, activity),
   "follows activity", push button mode for scenes
-- Optional Swisscom blue TV (auto-detected): ad / mandatory ad / pause / play events and sensors, play/pause switch,
+- Optional TV (auto-detected): ad / mandatory ad / pause / play events and sensors, play/pause switch,
   box keys
 - Live updates from the remote (WebSocket) instead of polling
 - Web configurator (port 9561) with optional access code, 12 languages

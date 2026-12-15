@@ -6,8 +6,8 @@
  * und Kopplung bleiben unverändert.
  *
  * Quelle (Einstellung „Update-Link“):
- *  - Ordner mit latest.json, z. B. Update-Server auf dem Mac http://<Mac>:8765/ (plugin/update-server.js)
- *  - direkte Paket-Adresse …/bluetv_swisscom-<version>.tar.gz
+ *  - Ordner mit latest.json (eigener Update-Server beim Entwickeln)
+ *  - direkte Paket-Adresse …/tvdienst_demo-<version>.tar.gz
  *  - GitHub-Projekt https://github.com/<besitzer>/<projekt> → neueste Veröffentlichung
  * Pflicht: daneben die Prüfsumme <paket>.sha256 (erzeugt build.sh). Ohne passende Prüfsumme wird nichts installiert.
  */
@@ -18,7 +18,7 @@ const crypto = require("crypto");
 const http = require("http");
 const https = require("https");
 
-// 0.4.0: Kennung aus driver.json – die Beta (bluetv_swisscom_beta) nimmt nur Beta-Pakete, die normale nur normale
+// 0.4.0: Kennung aus driver.json – die Beta (tvdienst_demo) nimmt nur Beta-Pakete, die normale nur normale
 const DRIVER_ID = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "driver.json"), "utf8")).driver_id;
 const MAX_BYTES = 60 * 1024 * 1024;
 
@@ -37,7 +37,7 @@ function fetch(url, { json = false, max = MAX_BYTES, hops = 5 } = {}) {
   return new Promise((resolve, reject) => {
     const lib = url.startsWith("https:") ? https : url.startsWith("http:") ? http : null;
     if (!lib) { reject(new Error("Link muss mit http:// oder https:// beginnen")); return; }
-    const req = lib.get(url, { timeout: 30000, headers: { "User-Agent": "bluetv-remote3", Accept: json ? "application/vnd.github+json" : "*/*" } }, (res) => {
+    const req = lib.get(url, { timeout: 30000, headers: { "User-Agent": "tv-remote3", Accept: json ? "application/vnd.github+json" : "*/*" } }, (res) => {
       if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location && hops > 0) {
         res.resume();
         resolve(fetch(new URL(res.headers.location, url).toString(), { json, max, hops: hops - 1 }));
@@ -78,7 +78,7 @@ async function resolveSource(link) {
   }
   const m = /-v?(\d+\.\d+\.\d+)(?:-aarch64)?\.tar\.gz(?:[?#].*)?$/.exec(link);
   if (m) return { version: m[1], url: link, shaUrl: link.replace(/(\.tar\.gz)([?#].*)?$/, "$1.sha256$2") };
-  // Ordner-Link (z. B. Update-Server auf dem Mac http://<Mac>:8765/) → latest.json nennt die neueste Version
+  // Ordner-Link (z. B. ein eigener Update-Server beim Entwickeln) → latest.json nennt die neueste Version
   const base = link.endsWith("/") ? link : link + "/";
   const l = await fetch(base + "latest.json", { json: true, max: 1e5 });
   if (!l?.version || !l.file) throw new Error("Update-Quelle hat keine Version");

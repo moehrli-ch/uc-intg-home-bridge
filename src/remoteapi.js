@@ -2,7 +2,7 @@
 /**
  * 0.2.3: Remote-Schnittstelle (Core-API) – Makros ausführen, Aktivitäten ein-/ausschalten, für Home-Schalter-Aktionen.
  * Läuft auf der Remote selbst → http://127.0.0.1. Braucht einen API-Schlüssel (Scope „configuration“); den erzeugt
- * createKey() einmal mit der PIN der Remote (PIN wird nicht gespeichert). Muster: plugin/src/usbfix.js von Blue TV.
+ * createKey() einmal mit der PIN der Remote (PIN wird nicht gespeichert). Muster: plugin/src/usbfix.js von TV.
  */
 const http = require("http");
 
@@ -125,13 +125,13 @@ function entity(key, id) {
 }
 
 /**
- * 0.3.0: Alle Funktionen der Remote, die Apple Home bekommen kann (für alle Nutzer, nicht nur Blue TV):
+ * 0.3.0: Alle Funktionen der Remote, die Apple Home bekommen kann (für alle Nutzer, nicht nur TV):
  * Schalter (an/aus mit Zustand), Knöpfe, Aktivitäten (an/aus mit Zustand), Makros und TV-Guide von Anzeigen mit Guide.
- * Eigene Entities nicht (0.9.12: auch remote_home_bridge – sonst bot sich die Bridge ihre eigenen Schalter an). Dazu die Blue-TV-Anzeigen (Player) und ob Blue TV installiert ist.
+ * Eigene Entities nicht (0.9.12: auch remote_home_bridge – sonst bot sich die Bridge ihre eigenen Schalter an). Dazu die TV-Anzeigen (Player) und ob TV installiert ist.
  * → { functions: [{ id, kind: "switch"|"button"|"activity"|"macro"|"cmd", entity, cmd?, name, intg, group }],
- *     players: [{ id, name }], bluetv: bool }
+ *     players: [{ id, name }], tv: bool }
  */
-async function remoteFunctions(key, lang = "de") {
+async function remoteFunctions(key, lang = "de", tvPrefix = "") {
   const auth = "Bearer " + key;
   const ents = [];
   for (let page = 1; page <= 10; page++) { // die Remote liefert höchstens 100 pro Seite
@@ -142,12 +142,14 @@ async function remoteFunctions(key, lang = "de") {
   const intgNames = {};
   try { for (const i of await request("GET", "/api/intg/instances?limit=100", { auth })) intgNames[i.integration_id] = nameOf(i.name, lang); } catch { /* nur ohne Gruppennamen */ }
   const out = [], players = [];
-  let bluetv = false;
+  let tv = false;
   for (const e of ents) {
     const intg = e.integration_id || String(e.entity_id).split(".").slice(0, 2).join(".");
     if (/^(applehome_test|applehome_bridge|remote_home_bridge)\b/.test(intg)) continue;
-    const isBluetv = intg.startsWith("bluetv_swisscom");
-    if (isBluetv) bluetv = true;
+    // 0.9.34: welche Integration die TV-Anzeige liefert, sagt die Einstellung „TV-Anzeige" (tvEntity).
+    // Leer = keine, dann bleiben die TV-Funktionen aus. Vorher stand hier eine feste Kennung.
+    const isTv = !!tvPrefix && intg.startsWith(tvPrefix);
+    if (isTv) tv = true;
     const name = typeof e.name === "string" ? { de: e.name, en: e.name } : e.name || {};
     const group = e.entity_type === "activity" ? "activity" : e.entity_type === "macro" ? "macro" : intgNames[intg] || intg;
     const base = { entity: e.entity_id, name, intg, group };
@@ -156,14 +158,14 @@ async function remoteFunctions(key, lang = "de") {
     else if (e.entity_type === "activity") out.push({ id: e.entity_id, kind: "activity", ...base });
     else if (e.entity_type === "macro") out.push({ id: e.entity_id, kind: "macro", ...base });
     else if (e.entity_type === "media_player") {
-      if (isBluetv) players.push({ id: e.entity_id, name: nameOf(name, lang) });
+      players.push({ id: e.entity_id, name: nameOf(name, lang) }); // alle Player zur Auswahl
       if ((e.features || []).includes("guide")) {
         const n = nameOf(name, lang);
         out.push({ id: e.entity_id + "#guide", kind: "cmd", cmd: "media_player.guide", ...base, name: { de: `TV-Guide (${n})`, en: `TV guide (${n})` } });
       }
     }
   }
-  return { functions: out, players, bluetv };
+  return { functions: out, players, tv };
 }
 
 /** 0.9.3: Spracheinstellung der Remote ({ language_code: "de_DE", … }) */

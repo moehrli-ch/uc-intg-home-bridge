@@ -49,7 +49,7 @@
   ol.steps a { color: var(--text); }
   details.adv { margin-top: 12px; } details.adv summary { cursor: pointer; color: var(--muted); font-size: 14px; margin-bottom: 8px; }
   .chkrow span { color: var(--text); } .chkrow small { color: var(--muted); }
-  .nobt .bt, .nobt #bluetv, .nobt #navBt { display: none !important; }
+  .nobt .bt, .nobt #tv, .nobt #navBt { display: none !important; }
   .fn label { display:flex; color: var(--text); }
   .fn small { color: var(--muted); }
   .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -77,7 +77,7 @@
     <div class="sub" id="status"></div>
   </header>
   <nav>
-    <a href="#schalter" data-t="navSwitches"></a><a href="#funktionen" data-t="navFunctions"></a><a href="#bluetv" id="navBt">Blue TV</a><a href="#kopplung" data-t="navPair"></a>
+    <a href="#schalter" data-t="navSwitches"></a><a href="#funktionen" data-t="navFunctions"></a><a href="#tv" id="navBt">TV</a><a href="#kopplung" data-t="navPair"></a>
     <a href="#einstellungen" data-t="navSettings"></a><a href="#protokoll" data-t="navLog"></a>
   </nav>
 
@@ -111,15 +111,15 @@
     <div class="bar"><span class="grow"></span><button class="primary" id="saveFn" onclick="saveExpose()" disabled data-t="save"></button></div>
   </section>
 
-  <section id="bluetv">
-    <h2>Blue TV</h2>
+  <section id="tv">
+    <h2>TV</h2>
     <div class="live" id="btLive"></div>
     <div class="row">
       <button class="primary" onclick="post('/api/play',{on:true})" data-t="play"></button>
       <button onclick="post('/api/play',{on:false})" data-t="pause"></button>
       <button onclick="post('/api/adstart',{})" data-t="testAd"></button>
     </div>
-    <div class="hint" data-t="bluetvHint"></div>
+    <div class="hint" data-t="tvHint"></div>
   </section>
 
   <section id="kopplung">
@@ -147,10 +147,10 @@
     </div>
     <div class="row" style="margin-top:14px">
       <label class="f"><span data-t="lang"></span> <select id="lang"></select></label>
-      <label class="f chkrow"><span><input type="checkbox" id="bluetvOn"> <span data-t="bluetvOn"></span></span><small id="btFound"></small></label>
+      <label class="f chkrow"><span><input type="checkbox" id="tvOn"> <span data-t="tvOn"></span></span><small id="btFound"></small></label>
     </div>
     <details class="adv"><summary data-t="advanced"></summary><div class="row">
-      <label class="f bt"><span data-t="bluetvEntity"></span> <select id="bluetvEntity"></select></label>
+      <label class="f bt"><span data-t="tvEntity"></span> <select id="tvEntity"></select></label>
       <label class="f bt"><span data-t="adDelay"></span> <input id="adDelay" type="number" min="0" max="30"></label>
       <label class="f bt"><span data-t="box"></span> <input id="box" inputmode="decimal"></label>
       <label class="f"><span data-t="power"></span>
@@ -270,10 +270,10 @@ function addMany() {
 }
 function toggleGone(i) { editing = false; if (!list[i].n) list.splice(i, 1); else list[i].gone = !list[i].gone; setDirty(); renderSwitches(); }
 
-// ---------- Blue TV: Live-Zustand und Auswahl der Funktionen ----------
-function renderBluetv() {
-  document.body.classList.toggle("nobt", !S.bluetvOn);
-  const b = S.bluetv;
+// ---------- TV: Live-Zustand und Auswahl der Funktionen ----------
+function renderTv() {
+  document.body.classList.toggle("nobt", !S.tvOn);
+  const b = S.tv;
   const st = b.state === "playing" ? t("stPlaying") : b.state === "paused" ? t("stPaused") : t("stOff");
   $("btLive").innerHTML = !S.apiKey ? `<span class="hint" style="margin:0">${esc(t("stNoKey"))}</span>`
     : `<span><span class="dot ${S.live ? "ok" : "warn"}"></span>${esc(st)}</span>`
@@ -299,7 +299,7 @@ const anyDirty = () => dirty || fnDirty || setDirty0;
 function showSaveBar() { $("saveAllBar").style.display = anyDirty() ? "flex" : "none"; }
 function settingsBody() {
   return { box: $("box").value.trim(), updateUrl: $("updateUrl").value.trim(), advertiser: $("advertiser").value, lang: $("lang").value,
-    bluetvEntity: $("bluetvEntity").value, adDelay: $("adDelay").value, bluetvOn: $("bluetvOn").checked, stromsparen: $("stromsparen").value };
+    tvEntity: $("tvEntity").value, adDelay: $("adDelay").value, tvOn: $("tvOn").checked, stromsparen: $("stromsparen").value };
 }
 async function saveAll() {
   const body = {};
@@ -368,7 +368,7 @@ async function load(refresh) {
   // nicht neu zeichnen, solange ein Feld bearbeitet wird (sonst verliert das Namensfeld den Fokus)
   const sig = JSON.stringify([S.switches, S.targets.length, S.apiKey]);
   if (!dirty && !editing && sig !== lastSig) { lastSig = sig; renderSwitches(); }
-  renderBluetv();
+  renderTv();
   const done = [S.paired, S.apiKey, S.expose.length > 0];
   done.forEach((d, i) => $("st" + (i + 1)).classList.toggle("done", !!d));
   $("steps").style.display = done.every(Boolean) ? "none" : "";
@@ -378,9 +378,9 @@ async function load(refresh) {
     settingsShown = true;
     const st = S.settings;
     $("lang").innerHTML = Object.entries(S.langs).map(([k, n]) => `<option value="${k}"${k === st.lang ? " selected" : ""}>${esc(n)}</option>`).join("");
-    const players = S.bluetv.players.length ? S.bluetv.players : [{ id: st.bluetvEntity, name: st.bluetvEntity }];
-    $("bluetvEntity").innerHTML = players.map((p) => `<option value="${esc(p.id)}"${p.id === st.bluetvEntity ? " selected" : ""}>${esc(p.name)} · ${esc(p.id.split(".")[0])}</option>`).join("");
-    $("bluetvOn").checked = st.bluetvOn; $("btFound").textContent = S.apiKey ? (S.bluetvFound ? t("bluetvFound") : t("bluetvNotFound")) : "";
+    const players = S.tv.players.length ? S.tv.players : [{ id: st.tvEntity, name: st.tvEntity }];
+    $("tvEntity").innerHTML = players.map((p) => `<option value="${esc(p.id)}"${p.id === st.tvEntity ? " selected" : ""}>${esc(p.name)} · ${esc(p.id.split(".")[0])}</option>`).join("");
+    $("tvOn").checked = st.tvOn; $("btFound").textContent = S.apiKey ? (S.tvFound ? t("tvFound") : t("tvNotFound")) : "";
     $("adDelay").value = st.adDelay; $("stromsparen").value = st.stromsparen === "aus" ? "aus" : "normal"; $("box").value = st.box; $("updateUrl").value = st.updateUrl; $("advertiser").value = st.advertiser;
     $("pinLabel").textContent = `${t("pinLabel")} · ${t("apiKey")}: ${S.apiKey ? t("present") + " ✓" : t("missing")}`;
     $("updText").textContent = S.update.text; $("updBtn").disabled = !S.update.newer;

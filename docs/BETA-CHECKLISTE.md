@@ -28,8 +28,8 @@ geklappt hat. Am Schluss meldest du das Ergebnis auf GitHub (Abschnitt **„Erge
 7. ☐ **Remote-Taste → Lampe:** Einstellungsseite → **Schalter** → einen Home-Schalter anlegen (z. B. „Lampe TV“). Auf der
    Remote den Schalter auf eine Taste legen. In der Home-App eine Automation: *Ein Gerät wird gesteuert* → „Lampe TV“
    geht an → deine Lampe an. Taste auf der Remote drücken → die Lampe geht an.
-8. ☐ **Nur mit Swisscom blue TV (TV-Box Plus):** Bei Werbung meldet Apple Home *Werbung beginnt*, beim Pausieren
-   *Blue TV Pause*. Der Schalter „Blue TV“ in der Home-App pausiert und startet die Wiedergabe. Am TV darf dabei
+8. ☐ **Nur mit TV (TV-Box-Integration):** Bei Werbung meldet Apple Home *Werbung beginnt*, beim Pausieren
+   *TV Pause*. Der Schalter „TV“ in der Home-App pausiert und startet die Wiedergabe. Am TV darf dabei
    **keine** Frage „USB-Debugging zulassen?“ erscheinen.
 9. ☐ **Update:** Neue Version hochladen mit Häkchen **„Installierte Integration aktualisieren“** (Firmware ab 2.9.3).
    Danach ist die Home Bridge weiter gekoppelt, die Geräte in der Home-App reagieren.
@@ -65,7 +65,7 @@ PIN** of the remote (*Settings → Web configurator*).
 5. ☐ An activity under **Functions** turns on/off from the Home app; turning it off on the remote updates the Home app.
 6. ☐ A macro runs with Siri.
 7. ☐ A home switch on a remote button switches a lamp through a Home automation.
-8. ☐ (blue TV only) *Ad starts* / *Pause starts* events; the "Blue TV" switch pauses/plays; **no** "Allow USB debugging?" on the TV.
+8. ☐ (TV only) *Ad starts* / *Pause starts* events; the "TV" switch pauses/plays; **no** "Allow USB debugging?" on the TV.
 9. ☐ Uploading a new version with "Update installed integration" (firmware 2.9.3+) keeps the pairing.
 10. ☐ Remote left untouched out of the dock for 15 min: Home app shows "No response" (normal); works again after picking it up.
 

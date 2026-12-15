@@ -1,8 +1,8 @@
 // stromsparen.js – gemeinsamer Stromspar-Baustein für alle eigenen Integrationen der Remote 3
 // (Node, @unfoldedcircle/integration-api). Version 1.4 · 06.10.2026 · Doku: stromsparen/ANLEITUNG.md
-// 1.4: Web-App-Frist 3× Abfrageabstand (kein Flackern alle 30 s), beim Dunkelwerden sofort fragen (Meldung TV-Box Plus)
+// 1.4: Web-App-Frist 3× Abfrageabstand (kein Flackern alle 30 s), beim Dunkelwerden sofort fragen (Meldung TV-Box-Integration)
 // 1.3: offene Web-App und eingehende Befehle gelten als „wach“ (Vorschlag Remote-Web-App)
-// 1.2: Schlaf wurde doppelt gezählt (wach negativ) – behoben (Meldung TV-Box Plus)
+// 1.2: Schlaf wurde doppelt gezählt (wach negativ) – behoben (Meldung TV-Box-Integration)
 // 1.1: Selbstmessung (Rechenzeit, Speicher, Zähler pro Zustand) + Bericht unter /energie.json für die Web-App
 //
 // Kennt drei Zustände und ruft dafür die Funktionen des Plugins auf:
@@ -39,7 +39,7 @@ const DUNKEL = new Set(["IDLE", "LOW_POWER"]);
  * @param {()=>void} [o.dunkel]             Display aus: Bilder/Takte anhalten
  * @param {()=>void} [o.trennen]            Verbindungen zu Geräten/Diensten schliessen
  * @param {()=>void} [o.verbinden]          Verbindungen wieder aufbauen + Stand neu holen
- * @param {string} [o.name]       Anzeigename des Plugins für den Bericht (z. B. "TV-Box Plus")
+ * @param {string} [o.name]       Anzeigename des Plugins für den Bericht (z. B. "TV-Box-Integration")
  * @param {string} [o.version]    Version des Plugins für den Bericht
  * @param {string|false} [o.zuschauerUrl]  Web-App-Abfrage „schaut jemand zu?“, Standard http://127.0.0.1:9571/zuschauer.json,
  *                                false = aus. Wird nur gefragt, solange das Display der Remote aus ist.

@@ -1,6 +1,6 @@
 {
   "driver_id": "remote_home_bridge",
-  "version": "0.9.32",
+  "version": "0.9.34",
   "min_core_api": "0.20.0",
   "name": {
     "de": "Home Bridge",
@@ -18,18 +18,18 @@
   },
   "icon": "uc:home",
   "description": {
-    "de": "Für Apple Home (inoffiziell, nicht zertifiziert). Eigene HomeKit-Bridge: Funktionen der Remote (Aktivitäten, Makros, Schalter) in Apple Home und Siri, Remote-Tasten für Apple-Home-Automationen; optional Swisscom Blue TV.",
-    "en": "For Apple Home (unofficial, not certified). Own HomeKit bridge: remote functions (activities, macros, switches) in Apple Home and Siri, remote buttons for Apple Home automations; optional Swisscom Blue TV.",
-    "fr": "Pour Apple Maison (non officiel, non certifié). Pont HomeKit : fonctions de la télécommande (activités, macros, interrupteurs) dans Apple Home et Siri, touches pour les automatisations ; Swisscom Blue TV en option.",
-    "it": "Per Apple Casa (non ufficiale, non certificato). Bridge HomeKit: funzioni del telecomando (attività, macro, interruttori) in Apple Home e Siri, tasti per le automazioni; Swisscom Blue TV opzionale.",
-    "es": "Para Apple Casa (no oficial, no certificado). Puente HomeKit: funciones del mando (actividades, macros, interruptores) en Apple Home y Siri, teclas para automatizaciones; Swisscom Blue TV opcional.",
-    "nl": "Voor Apple Woning (onofficieel, niet gecertificeerd). Eigen HomeKit-bridge: functies van de remote (activiteiten, macro's, schakelaars) in Apple Home en Siri, knoppen voor automatiseringen; optioneel Swisscom Blue TV.",
-    "da": "Til Apple Hjem (uofficiel, ikke certificeret). Egen HomeKit-bro: fjernbetjeningens funktioner (aktiviteter, makroer, kontakter) i Apple Home og Siri, knapper til automatiseringer; valgfrit Swisscom Blue TV.",
-    "sv": "För Apple Hem (inofficiell, inte certifierad). Egen HomeKit-brygga: fjärrkontrollens funktioner (aktiviteter, makron, brytare) i Apple Home och Siri, knappar för automationer; valfritt Swisscom Blue TV.",
-    "no": "For Apple Hjem (uoffisiell, ikke sertifisert). Egen HomeKit-bro: fjernkontrollens funksjoner (aktiviteter, makroer, brytere) i Apple Home og Siri, knapper for automasjoner; valgfritt Swisscom Blue TV.",
-    "pl": "Dla Apple Dom (nieoficjalne, bez certyfikatu). Własny mostek HomeKit: funkcje pilota (aktywności, makra, przełączniki) w Apple Home i Siri, przyciski do automatyzacji; opcjonalnie Swisscom Blue TV.",
-    "pt": "Para a Apple Casa (não oficial, não certificado). Ponte HomeKit própria: funções do comando (atividades, macros, interruptores) na Apple Home e Siri, teclas para automatizações; Swisscom Blue TV opcional.",
-    "hu": "Az Apple Otthonhoz (nem hivatalos, nem tanúsított). Saját HomeKit-híd: a távirányító funkciói (tevékenységek, makrók, kapcsolók) az Apple Home-ban és a Sirinél, gombok automatizáláshoz; opcionálisan Swisscom Blue TV."
+    "de": "Für Apple Home (inoffiziell, nicht zertifiziert). Eigene HomeKit-Bridge: Funktionen der Remote (Aktivitäten, Makros, Schalter) in Apple Home und Siri, Remote-Tasten für Apple-Home-Automationen; optional TV.",
+    "en": "For Apple Home (unofficial, not certified). Own HomeKit bridge: remote functions (activities, macros, switches) in Apple Home and Siri, remote buttons for Apple Home automations; optional TV.",
+    "fr": "Pour Apple Maison (non officiel, non certifié). Pont HomeKit : fonctions de la télécommande (activités, macros, interrupteurs) dans Apple Home et Siri, touches pour les automatisations ; TV en option.",
+    "it": "Per Apple Casa (non ufficiale, non certificato). Bridge HomeKit: funzioni del telecomando (attività, macro, interruttori) in Apple Home e Siri, tasti per le automazioni; TV opzionale.",
+    "es": "Para Apple Casa (no oficial, no certificado). Puente HomeKit: funciones del mando (actividades, macros, interruptores) en Apple Home y Siri, teclas para automatizaciones; TV opcional.",
+    "nl": "Voor Apple Woning (onofficieel, niet gecertificeerd). Eigen HomeKit-bridge: functies van de remote (activiteiten, macro's, schakelaars) in Apple Home en Siri, knoppen voor automatiseringen; optioneel TV.",
+    "da": "Til Apple Hjem (uofficiel, ikke certificeret). Egen HomeKit-bro: fjernbetjeningens funktioner (aktiviteter, makroer, kontakter) i Apple Home og Siri, knapper til automatiseringer; valgfrit TV.",
+    "sv": "För Apple Hem (inofficiell, inte certifierad). Egen HomeKit-brygga: fjärrkontrollens funktioner (aktiviteter, makron, brytare) i Apple Home och Siri, knappar för automationer; valfritt TV.",
+    "no": "For Apple Hjem (uoffisiell, ikke sertifisert). Egen HomeKit-bro: fjernkontrollens funksjoner (aktiviteter, makroer, brytere) i Apple Home og Siri, knapper for automasjoner; valgfritt TV.",
+    "pl": "Dla Apple Dom (nieoficjalne, bez certyfikatu). Własny mostek HomeKit: funkcje pilota (aktywności, makra, przełączniki) w Apple Home i Siri, przyciski do automatyzacji; opcjonalnie TV.",
+    "pt": "Para a Apple Casa (não oficial, não certificado). Ponte HomeKit própria: funções do comando (atividades, macros, interruptores) na Apple Home e Siri, teclas para automatizações; TV opcional.",
+    "hu": "Az Apple Otthonhoz (nem hivatalos, nem tanúsított). Saját HomeKit-híd: a távirányító funkciói (tevékenységek, makrók, kapcsolók) az Apple Home-ban és a Sirinél, gombok automatizáláshoz; opcionálisan TV."
   },
   "developer": {
     "name": "MOEHRLI"
@@ -88,5 +88,5 @@
       }
     ]
   },
-  "release_date": "2026-12-14"
+  "release_date": "2026-12-15"
 }

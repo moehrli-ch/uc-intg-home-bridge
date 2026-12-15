@@ -1,6 +1,6 @@
 "use strict";
 // Mac-Testwerkzeug (nicht im Paket): Schein-Remote mit REST + WebSocket (entity_change) auf Port 8799.
-// Spielt Blue TV (Player, Auto-Skip, „Werbung jetzt überspringen“, Beta-Guide), eine Aktivität, ein Makro, eine Hue-Lampe.
+// Spielt TV (Player, Auto-Skip, „Werbung jetzt überspringen“, Beta-Guide), eine Aktivität, ein Makro, eine Hue-Lampe.
 // Start: node test/schein-remote.js  · Plugin dazu mit UC_CORE_URL=http://127.0.0.1:8799 starten (macht test/run.js automatisch).
 // Zustand ändern: http://127.0.0.1:8799/mock/push?id=<entity>&a=<JSON der Attribute>
 const http = require("http");
@@ -8,10 +8,10 @@ const path = require("path");
 const WebSocket = require(path.join(__dirname, "..", "node_modules", "ws"));
 
 const E = {
-  "bluetv_swisscom.main.bluetv": { entity_type: "media_player", name: { de: "Blue TV" }, features: ["play_pause"], attributes: { state: "PLAYING", media_artist: "8 RTL · Replay" } },
-  "bluetv_swisscom.main.bluetv_autoskip": { entity_type: "switch", name: { de: "Werbung überspringen", en: "Skip ads" }, attributes: { state: "ON" } },
-  "bluetv_swisscom.main.bluetv_skipnow": { entity_type: "button", name: { de: "Werbung jetzt überspringen", en: "Skip ad now" }, attributes: { state: "AVAILABLE" } },
-  "bluetv_swisscom_beta.main.bluetv_v4": { entity_type: "media_player", name: { de: "Blue TV 0.4 (Beta)" }, features: ["guide"], attributes: { state: "ON" } },
+  "tvdienst_demo.main.tv": { entity_type: "media_player", name: { de: "TV" }, features: ["play_pause"], attributes: { state: "PLAYING", media_artist: "8 RTL · Replay" } },
+  "tvdienst_demo.main.tv_autoskip": { entity_type: "switch", name: { de: "Werbung überspringen", en: "Skip ads" }, attributes: { state: "ON" } },
+  "tvdienst_demo.main.tv_skipnow": { entity_type: "button", name: { de: "Werbung jetzt überspringen", en: "Skip ad now" }, attributes: { state: "AVAILABLE" } },
+  "tvdienst_demo.main.tv_v4": { entity_type: "media_player", name: { de: "TV 0.4 (Beta)" }, features: ["guide"], attributes: { state: "ON" } },
   "uc.main.bluray": { entity_type: "activity", name: { de: "Blu-ray", en: "Blu-ray" }, attributes: { state: "OFF" } },
   "uc.main.ohnename": { entity_type: "activity", name: {}, attributes: { state: "OFF" } }, // 0.9.4: Remote ohne Namen (Test-Labor)
   "uc.main.kino": { entity_type: "macro", name: { de_DE: "Kino", en: "Cinema" }, attributes: {} },
@@ -60,7 +60,7 @@ const srv = http.createServer((req, res) => {
     if (u.pathname === "/api/pub/version") return res.end(JSON.stringify({ device_name: "Remote im Wohnzimmer", hostname: "UC-Remote3-ABC123", address: "10.0.0.7", api: "0.20.0", core: "0.62.1", ui: "0.70.1", os: "2.8.4", model: "UCR3" }));
     if (u.pathname === "/api/system") return res.end(JSON.stringify({ model_name: "Remote 3", model_number: "UCR3", serial_number: "SN-SECRET-42", hw_revision: "rev2" }));
     if (u.pathname === "/api/cfg/localization") return res.end(JSON.stringify({ language_code: process.env.MOCK_LANG || "de_DE", country_code: "CH" }));
-    if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "bluetv_swisscom.main", name: { de: "Swisscom Blue TV" } }, { integration_id: "bluetv_swisscom_beta.main", name: { de: "Swisscom Blue TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));
+    if (u.pathname === "/api/intg/instances") return res.end(JSON.stringify([{ integration_id: "tvdienst_demo.main", name: { de: "TV" } }, { integration_id: "tvdienst_demo.main", name: { de: "TV Beta" } }, { integration_id: "hue.main", name: { de: "Philips Hue" } }]));
     if (u.pathname === "/api/entities") return res.end(JSON.stringify(+u.searchParams.get("page") > 1 ? [] : list(() => true)));
     if (u.pathname === "/api/activities") return res.end(JSON.stringify(list(([, e]) => e.entity_type === "activity")));
     if (u.pathname === "/api/macros") return res.end(JSON.stringify(list(([, e]) => e.entity_type === "macro")));
@@ -104,14 +104,14 @@ new WebSocket.Server({ server: srv, path: "/ws" }).on("connection", (ws, req) =>
 });
 const MOCK_PORT = +process.env.MOCK_PORT || 8799, TVBOX_PORT = +process.env.TVBOX_PORT || 9556;
 srv.listen(MOCK_PORT, () => console.log("Schein-Remote auf Port " + MOCK_PORT));
-// Blue-TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)
-const tasten = []; // 0.9.9: über /taste gesendete Box-Tasten (TV-Box Plus ab 0.5.55)
+// TV-Plugin ab 0.5.3: /now mit Sendungsart (Test: Attribut _film beim Push setzen)
+const tasten = []; // 0.9.9: über /taste gesendete Box-Tasten (TV-Box-Integration ab 0.5.55)
 http.createServer((req, res) => {
   if (req.url === "/taste" && req.method === "POST") {
     let b = ""; req.on("data", (c) => (b += c));
     return req.on("end", () => { try { tasten.push(JSON.parse(b).code); res.end('{"ok":true,"ms":5}'); } catch { res.statusCode = 400; res.end('{"ok":false,"error":"kein JSON"}'); } });
   }
-  const a = E["bluetv_swisscom.main.bluetv"].attributes;
+  const a = E["tvdienst_demo.main.tv"].attributes;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify({ active: true, title: a.media_title || "", playing: a.state === "PLAYING", film: !!a._film, kind: a._film ? "film" : "news", genre: a._film ? ["100.109"] : ["700.701"] }));
 }).listen(TVBOX_PORT, () => console.log("Schein-TV-Box (/now, /taste) auf Port " + TVBOX_PORT));

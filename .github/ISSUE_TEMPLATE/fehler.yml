@@ -43,9 +43,9 @@ body:
     validations:
       required: true
   - type: dropdown
-    id: bluetv
+    id: tv
     attributes:
-      label: "TV-Box Plus (Swisscom blue TV) installiert? / installed?"
+      label: "TV-Funktionen in Gebrauch? / Using the TV features?"
       options: ["Nein / No", "Ja / Yes"]
     validations:
       required: true

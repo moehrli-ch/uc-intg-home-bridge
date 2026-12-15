@@ -4,7 +4,7 @@
  * subscribe_events → entity_change. Hält den letzten Zustand (attributes) beobachteter Entities.
  * 0.9.8 (Akku): nicht mehr Kanal „all“ (≈ 350 Meldungen / 6,8 MB pro Minute, v. a. Bilder fremder Anzeigen), sondern nur
  * entity_activity + entity_switch (≈ 60 Meldungen / 17 KB) und entity_media_player nur, wenn ein Player beobachtet wird
- * (TV-Box Plus). Fremde Meldungen werden am Anfang erkannt und verworfen, bevor das ganze JSON gelesen wird.
+ * (TV-Box-Integration). Fremde Meldungen werden am Anfang erkannt und verworfen, bevor das ganze JSON gelesen wird.
  * Ersetzt das Abfragen alle 3 s (Akku). Die Remote trennt nach 60 s ohne Lebenszeichen → alle 20 s ein Ping.
  * Ereignis: on("change", (entityId, attrs, changedAttrs)).
  */

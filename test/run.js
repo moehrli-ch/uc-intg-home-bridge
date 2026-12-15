@@ -29,6 +29,11 @@ process.on("SIGINT", () => process.exit(130));
 (async () => {
   const unit = spawnSync(process.execPath, [path.join(__dirname, "namen.test.js")], { stdio: "inherit" });
   if (unit.status !== 0) process.exit(unit.status || 1);
+  const alt = spawnSync(process.execPath, [path.join(__dirname, "altkonfig.test.js")], { stdio: "inherit" });
+  if (alt.status !== 0) process.exit(alt.status || 1);
+  // 0.9.34: Update-Weg über eine Umbenennung hinweg (Fund Test-Labor) – startet die echte app.js, ~10 s
+  const upd = spawnSync(process.execPath, [path.join(__dirname, "updateweg.test.js")], { stdio: "inherit" });
+  if (upd.status !== 0) process.exit(upd.status || 1);
   // 0.9.31: Überwachung (Wartezeiten, Pause, später Wiederanlauf) – braucht ~30 s, kein Netz, keine Remote
   const sup = spawnSync(process.execPath, [path.join(__dirname, "ueberwachung.test.js")], { stdio: "inherit" });
   if (sup.status !== 0) process.exit(sup.status || 1);

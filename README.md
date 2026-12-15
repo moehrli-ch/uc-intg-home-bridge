@@ -1,6 +1,6 @@
 # Home Bridge for Remote 3 – for Apple Home
 
-[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) [![Buy me a coffee](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/moehrli)
+[![Release](https://img.shields.io/github/v/release/moehrli-ch/uc-intg-home-bridge?include_prereleases&label=release)](../../releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) ![Remote 3 / Remote Two](https://img.shields.io/badge/Unfolded%20Circle-Remote%203%20%2F%20Remote%20Two-555) [![Community forum](https://img.shields.io/badge/community-forum-orange)](https://unfolded.community/t/6349) [![Buy me a coffee](https://img.shields.io/badge/Ko--fi-Buy%20me%20a%20coffee-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/moehrli)
 
 **For Apple Home – unofficial, not certified.** Not made or supported by Unfolded Circle or Apple. Works on the Remote 3
 (tested) and the Remote Two (not tested yet). Status: **beta** (0.9.x).
@@ -22,9 +22,9 @@ itself**. No Homebridge, no extra computer, no cloud, no account.
   remote macro or activity.
 - **"Follows activity":** a home switch is on while an activity runs – e.g. *Blu-ray starts → blinds down*.
 - **Push button mode** for scenes (turns itself off after 1 s), e.g. *"Living room Northern Lights"*.
-- **Optional – Swisscom blue TV** – needs my separate blue TV integration, which is not published yet; when it is
+- **Optional – TV** – needs my separate TV integration, which is not published yet; when it is
   installed it is detected automatically: buttons *Ad starts*, *Ad over*, *Mandatory ad starts*, *Pause starts*,
-  *Playing again*, sensors *Ad running*, *Blue TV paused*, *Movie playing* (blue TV 0.5.3+), and a *Blue TV* play/pause switch – e.g.
+  *Playing again*, sensors *Ad running*, *TV paused*, *Movie playing* (TV 0.5.3+), and a *TV* play/pause switch – e.g.
   **pause → hallway light on**, **ad → lights brighter**.
 - Web configurator in the browser (`http://<remote>:9561`): switches, actions, functions, **QR code for pairing**, settings,
   updates, log; optional access code.
@@ -72,7 +72,7 @@ Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI
 - **Scene / colours:** home switch *Northern Lights* as *push button* → automation *turns on* → scene *Northern Lights*.
 - **Blu-ray → blinds down:** home switch *Blu-ray running*, *Follows activity* = Blu-ray → automation → blinds close.
 - **Movie starts → lights dimmed:** *A sensor detects something* → *Movie playing* → lights 20 %.
-- **blue TV pause → hallway light on:** *A sensor detects something* → *Blue TV paused* → light on;
+- **TV pause → hallway light on:** *A sensor detects something* → *TV paused* → light on;
   *stops detecting* → light off.
 
 ## Good to know
@@ -82,7 +82,7 @@ Prefer to be guided? Prompt to copy for Claude & co.: [docs/KI-HILFE.md](docs/KI
   Confirmed in the beta: in deep sleep the Home app shows *No response* and Siri cannot switch these accessories.
   Tip: keep the remote in the dock when automations or Siri should work all the time.
 - Apple Home keeps its own names: renaming a switch on the settings page later does not rename it in the Home app.
-- blue TV box keys (Play, Pause, …) use ADB like the blue TV integration; the first time the TV asks to *allow USB
+- TV box keys (Play, Pause, …) use ADB like the TV integration; the first time the TV asks to *allow USB
   debugging* (tick *Always allow*).
 - Plain `http` in the local network. No data leaves your home network; nothing is sent automatically – also not the
   diagnostics file.
@@ -94,7 +94,7 @@ report the result with the form **✅ Beta feedback** under [Issues → New issu
 
 ## Support / Feedback
 
-- Questions and ideas: [Unfolded Circle community forum](https://unfolded.community/t/coming-soon-as-beta-remote-web-app-games-apple-home-bridge-swisscom-blue-tv-for-remote-3-remote-two-testers-wanted/6349) (German: [Deutsches Forum](https://unfolded.community/t/deutsches-forum/638))
+- Questions and ideas: [Unfolded Circle community forum](https://unfolded.community/t/6349) (German: [Deutsches Forum](https://unfolded.community/t/deutsches-forum/638))
 - Problems: [open an issue](../../issues/new/choose) with the diagnostics file (see below)
 - Discord: follows
 - Enjoying the plugin? A coffee is always appreciated: [ko-fi.com/moehrli](https://ko-fi.com/moehrli)
@@ -132,8 +132,8 @@ ohne Homebridge, ohne zusätzlichen Rechner, ohne Cloud.
 - **Aktivitäten, Makros, Schalter** der Remote in Apple Home und bei Siri („Hey Siri, schalte Blu-ray ein“).
 - **Eigene Home-Schalter** (bis 100) für Remote-Tasten → Automationen in der Home-App (Lampe, Szene, Rollläden …).
 - **Aktionen** pro Schalter (Makro oder Aktivität starten), **„Folgt Aktivität“**, **Taster** für Szenen.
-- **Optional Swisscom blue TV** (wird erkannt): Tasten *Werbung beginnt/vorbei*, *Pflicht-Werbung beginnt*,
-  *Blue TV Pause*, *Film läuft*, Sensoren *Werbung läuft*, *Blue TV pausiert* – z. B. **Pause → Flurlicht an**.
+- **Optional TV** (wird erkannt): Tasten *Werbung beginnt/vorbei*, *Pflicht-Werbung beginnt*,
+  *TV Pause*, *Film läuft*, Sensoren *Werbung läuft*, *TV pausiert* – z. B. **Pause → Flurlicht an**.
 
 **Installation** – du arbeitest an drei Orten: 🟦 **Web-Konfigurator der Remote** (die normale UC-Seite, `http://<IP der Remote>`),
 🟩 **Einstellungsseite der Home Bridge** (dieselbe Adresse mit **`:9561`** – nicht im UC-Web-Konfigurator zu finden) und 📱 **Home-App**.

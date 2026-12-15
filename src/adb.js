@@ -82,7 +82,7 @@ class AdbConnection extends EventEmitter {
    * @param {object} opts host, port, keyDir, keyName
    * Events: "close", "auth-pending" (Box zeigt Zulassen-Dialog)
    */
-  constructor({ host, port = 5555, keyDir, keyName = "remote3@bluetv" }) {
+  constructor({ host, port = 5555, keyDir, keyName = "remote3@tv" }) {
     super();
     this.host = host;
     this.port = port;

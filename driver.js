@@ -1,6 +1,6 @@
 "use strict";
 /**
- * Fester Startteil (Loader) – von Blue TV übernommen (Apple Home Test ab 0.2.0), wird bei Selbst-Updates NIE ersetzt.
+ * Fester Startteil (Loader) – von TV übernommen (Apple Home Test ab 0.2.0), wird bei Selbst-Updates NIE ersetzt.
  *
  * Gibt es in UC_CONFIG_HOME/updates/ eine neuere, installierte Version (current.json), wird deren bin/app.js gestartet,
  * sonst die mitgelieferte ./app.js.
@@ -35,13 +35,13 @@ if (s && s.state !== "bad" && s.dir && newer(s.version, bundled) && fs.existsSyn
     if (s.state !== "ok") save({ ...s, state: "trying", tries: (s.tries || 0) + 1 });
     try {
       log(`starte Update-Version ${s.version} (mitgeliefert: ${bundled})`);
-      process.env.BLUETV_UPDATE_VERSION = s.version;
+      process.env.HB_UPDATE_VERSION = s.version;
       require(path.join(s.dir, "bin", "app.js"));
       started = true;
     } catch (e) {
       log(`Update ${s.version} startet nicht (${e.message}) → mitgelieferte ${bundled}`);
       save({ ...s, state: "bad", error: e.message, badAt: new Date().toISOString() });
-      delete process.env.BLUETV_UPDATE_VERSION;
+      delete process.env.HB_UPDATE_VERSION;
     }
   }
 }

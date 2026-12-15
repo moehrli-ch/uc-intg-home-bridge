@@ -1,7 +1,7 @@
 "use strict";
 // Gesamttest (nicht im Paket): gegen ein lokal gestartetes Plugin + test/schein-remote.js. Normal über `npm test` (test/run.js).
 // Braucht hap-controller (npm install hap-controller, Pfad über NODE_PATH). Ablauf wie bei einem neuen Nutzer:
-// API-Schlüssel → Blue TV erkannt → Funktionen wählen → koppeln wie ein iPhone → Ereignisse und Befehle prüfen.
+// API-Schlüssel → TV erkannt → Funktionen wählen → koppeln wie ein iPhone → Ereignisse und Befehle prüfen.
 // Von Hand: NODE_PATH=<ordner mit hap-controller>/node_modules node test/gesamttest.js <konfig-ordner des Plugins>
 // nur der IP-Teil von hap-controller – der Bluetooth-Teil bräuchte native Bausteine (noble), die CI nicht baut
 const HttpClient = require("hap-controller/lib/transport/ip/http-client").default;
@@ -10,6 +10,7 @@ const fs = require("fs");
 const path = require("path");
 const i18n = require(path.join(__dirname, "..", "src", "i18n.js"));
 const CFG = path.join(process.argv[2], "applehome-test.json");
+const TVID = "tvdienst_demo.main.tv"; // erfundene Kennung des Schein-Dienstes (test/schein-remote.js)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const req = (method, url, body) => new Promise((ok, no) => {
   const r = http.request(url, { method, headers: { "Content-Type": "application/json" } }, (res) => { let t = ""; res.on("data", (c) => (t += c)); res.on("end", () => { try { ok(JSON.parse(t)); } catch { ok(t); } }); });
@@ -82,7 +83,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
 
 (async () => {
   let st = await req("GET", P + "/api/state?refresh");
-  check(!st.bluetvOn && st.switches.length === 0, `frisch: ohne Blue TV, kein automatischer Home-Schalter (Issue 4) (Sprache ${st.lang})`);
+  check(!st.tvOn && st.switches.length === 0, `frisch: ohne TV, kein automatischer Home-Schalter (Issue 4) (Sprache ${st.lang})`);
   const bad = await setupWith("9999");
   check(bad.state === "ERROR" && bad.error === "AUTHORIZATION_ERROR", `Einrichtung mit falscher PIN → Fehler auf der Remote (${bad.state} ${bad.error || ""})`);
   check(!(await req("GET", P + "/api/state")).apiKey, "falsche PIN → kein Schlüssel gespeichert");
@@ -111,7 +112,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(noPin.steps[1] === "pin" && noPin.state === "OK", `ohne PIN → Schritt „PIN fehlt“ statt stillem Abschluss (Issue 4) [${noPin.steps}]`);
   // 0.9.28: 165 px (vorher 264). Kleiner, damit die Seite auch in ein 538 px hohes Fenster passt; Ruhezone bleibt.
   check(gif.length > 10 && gif.readUInt16LE(6) >= 160 && gif.readUInt16LE(6) <= 200, `QR-Bild mit weisser Ruhezone, 160–200 px (${gif.length > 10 ? gif.readUInt16LE(6) : 0} px)`);
-  // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und Blue TV werden erkannt → Neustart nötig.
+  // Einrichtung mit richtiger PIN wie auf der Remote: Sprache (de) und TV werden erkannt → Neustart nötig.
   // Der Neustart darf erst NACH dem Abschluss der Einrichtung kommen (Issue 2: sonst „Json deserialize error“)
   let t0 = await startOf();
   const good = await setupWith("0000");
@@ -122,7 +123,12 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   check(good.state === "OK" && stillSame, `Einrichtung mit PIN schliesst ab, bevor das Plugin neu startet (Issue 2) [${good.state}]`);
   await waitUp(t0);
   st = await req("GET", P + "/api/state?refresh");
-  check(st.bluetvOn && st.apiKey, "API-Schlüssel erzeugt, Blue TV erkannt und eingeschaltet");
+  check(!st.tvOn && st.apiKey, "API-Schlüssel erzeugt; ohne gewählte TV-Anzeige bleiben die TV-Funktionen aus (0.9.34)");
+  t0 = await startOf();
+  await req("POST", P + "/api/settings", { tvEntity: TVID }); // wie ein Nutzer, der seine TV-Anzeige auswählt
+  await waitUp(t0);
+  st = await req("GET", P + "/api/state?refresh");
+  check(st.tvOn && st.settings.tvEntity === TVID, "TV-Anzeige gewählt → TV-Funktionen eingeschaltet (0.9.34)");
   const keyNames = await req("GET", M + "/mock/keys");
   check(keyNames.filter((n) => n.startsWith("Home Bridge for Remote 3")).length === 2 && keyNames.includes("Home Bridge for Remote 3") && keyNames.includes("Home Bridge for Remote 3 Fremd") && keyNames.length === 14,
     `alter Zugangsschlüssel von einer gelöschten Installation (Seite 2 der Liste) wird ersetzt, Notfall-Name mit Datum aufgeräumt, fremde Namen bleiben (#1)`);
@@ -152,7 +158,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   await c2.subscribeCharacteristics(Object.values(map));
   const got = (name, val) => ev.includes(`${name}=${val}`);
   const fn0 = (re) => Object.keys(map).find((k) => re.test(k));
-  const BT = "bluetv_swisscom.main.bluetv";
+  const BT = TVID;
   // 0.9.7/1.3: Stromsparen – gleich nach dem Koppeln (noch kein HomeKit-Befehl, der 60 s „wach“ hält)
   // warten, bis der Stromspar-Baustein seine Live-Verbindung hat (verbindet ~3 s nach dem Start)
   const strVerbunden = (t) => String(t).lastIndexOf("Stromsparen: Live-Meldungen der Remote verbunden") > String(t).lastIndexOf(" gestartet (");
@@ -177,9 +183,9 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   ev = []; await push(BT, { media_artist: "8 RTL · Werbung noch 2:00" }); await sleep(500); await push(BT, { media_artist: "8 RTL · Werbung übersprungen" }); await sleep(2500);
   check(!got(N("adStart"), 0), "kurzer Auto-Skip-Sprung wird nicht gemeldet");
   ev = []; await push(BT, { state: "PAUSED" }); await sleep(1500);
-  check(got(N("pauseEvt"), 0) && got(N("pausedSensor"), 1) && got(N("play"), 0), "Pause → Taste, Sensor, Schalter Blue TV aus");
+  check(got(N("pauseEvt"), 0) && got(N("pausedSensor"), 1) && got(N("play"), 0), "Pause → Taste, Sensor, Schalter TV aus");
   ev = []; await push(BT, { state: "PLAYING" }); await sleep(1500);
-  check(got(N("playEvt"), 0) && got(N("play"), 1), "Play → Taste „Film läuft“, Schalter Blue TV an");
+  check(got(N("playEvt"), 0) && got(N("play"), 1), "Play → Taste „Film läuft“, Schalter TV an");
   ev = []; await push(BT, { media_artist: "8 RTL · Pflicht-Werbung 0:20" }); await sleep(2800);
   check(got(N("forced"), 0), "Pflicht-Werbung → Taste");
   await push(BT, { media_artist: "8 RTL · Replay" }); await sleep(600);
@@ -188,8 +194,8 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   ev = []; await push(BT, { media_title: "Tagesschau", _film: false }); await sleep(2500);
   check(got(N("filmSensor"), 0), "Nachrichten → Sensor „Spielfilm läuft“ aus");
   const fn = (re) => Object.keys(map).find((k) => re.test(k));
-  ev = []; await c.setCharacteristics({ [map[fn(/Blue TV (Werbung überspringen|Skip ads)$/)]]: false }); await sleep(900);
-  check(ev.some((x) => /Blue TV (Werbung überspringen|Skip ads)=0/.test(x)), "Auto-Skip aus Apple Home ausschalten → Zustand kommt zurück");
+  ev = []; await c.setCharacteristics({ [map[fn(/TV (Werbung überspringen|Skip ads)$/)]]: false }); await sleep(900);
+  check(ev.some((x) => /TV (Werbung überspringen|Skip ads)=0/.test(x)), "Auto-Skip aus Apple Home ausschalten → Zustand kommt zurück");
   for (const re of [/^(Kino|Cinema)$/, /TV-Guide|TV guide/, /(Werbung jetzt überspringen|Skip ad now)/, /^Blu-ray$/]) await c.setCharacteristics({ [map[fn(re)]]: true });
   await sleep(1800);
   ev = []; await push("hue.main.lampe", { state: "ON" }); await sleep(600);
@@ -197,7 +203,7 @@ const setupWith = (pin, subscribe = false) => new Promise((ok, no) => {
   await c.setCharacteristics({ [map[N("play")]]: false }); await sleep(600);
   await c.setCharacteristics({ [map[N("play")]]: true }); await sleep(600);
   const tasten = await req("GET", M + "/mock/tasten");
-  check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box Plus (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
+  check(tasten.includes(127) && tasten.includes(126), `Schalter „${N("play")}“ → Pause/Play über TV-Box-Integration (/taste: ${tasten.join(", ")}), kein eigener Box-Schlüssel`);
   const form = await setupForm(false);
   check(form.includes("startOver") && !(await setupForm(true)).includes("startOver"), `Einrichtung nach Löschen: Feld „Neu beginnen“ angeboten (Issue 4) [${form.join(",")}]`);
   const subs = await req("GET", M + "/mock/subs");

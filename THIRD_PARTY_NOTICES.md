@@ -41,6 +41,5 @@ Blue Oak Model License 1.0.0, the rest under MIT, Apache-2.0, BSD-3-Clause, 0BSD
 **Tests only (not in the package):** [hap-controller](https://github.com/Apollon77/hap-controller-node) (MPL-2.0) acts
 as an iPhone in `npm test`. It is a dev dependency, installed only for testing and never shipped.
 
-"Apple", "Apple Home", "HomeKit" and "Siri" are trademarks of Apple Inc. "Swisscom" and "blue TV" are trademarks of
-Swisscom (Schweiz) AG. All are used descriptively only. This project is not made, certified or supported by Apple,
-Unfolded Circle or Swisscom.
+"Apple", "Apple Home", "HomeKit" and "Siri" are trademarks of Apple Inc., used descriptively only. This project is
+not made, certified or supported by Apple or Unfolded Circle.

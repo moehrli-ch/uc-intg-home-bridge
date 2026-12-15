@@ -14,7 +14,7 @@ eq(nameOf({ en: "Movie", de: "Film" }, "fr"), "Movie", "fehlt die Sprache → En
 eq(nameOf({ fr_FR: "Télé" }, "de"), "Télé", "sonst irgendein Name");
 eq(nameOf({}, "de"), "", "ohne Namen → leer (dann „Aktivität“ usw.)");
 eq(nameOf("  Kino "), "Kino", "Text wird getrimmt");
-eq(hkName("TV-Guide (Blue TV)"), "TV-Guide Blue TV", "Klammern weg");
+eq(hkName("TV-Guide (TV)"), "TV-Guide TV", "Klammern weg");
 eq(hkName("🎬 Kino!"), "Kino", "Emoji und Satzzeichen am Rand weg");
 eq(hkName("x".repeat(66)).length, 58, "höchstens 58 Zeichen (+ Zusatz ≤ 64)");
 eq(hkName("Pflicht-Werbung"), "Pflicht-Werbung", "Bindestrich in der Mitte bleibt");

@@ -30,7 +30,7 @@ So sollst du mir helfen:
 Meine Ausgangslage:
 - Remote: Remote 3 (Firmware: …)
 - Steuerzentrale für Apple Home: Apple TV / HomePod / keine
-- Swisscom blue TV (TV-Box Plus) installiert: ja / nein
+- TV (TV-Box-Integration) installiert: ja / nein
 - Das möchte ich am Schluss können: … (z. B. „Licht dimmen, wenn ein Film startet“, „Remote-Taste schaltet die Stehlampe“)
 Starte bitte mit Schritt 1.
 ```
@@ -46,7 +46,7 @@ the pairing code, passwords or keys – I type those myself. Updates (remote fir
 "Update installed integration" – settings and pairing stay. Older firmware: update the remote first, or delete and reinstall
 the integration (then pair again in the Home app and choose switches and functions again). If something fails, use the guide, otherwise help me
 write a GitHub issue using the template and the diagnostics file (no private data).
-My setup: Remote 3 (firmware …), Apple Home hub: Apple TV / HomePod / none, Swisscom blue TV integration: yes / no.
+My setup: Remote 3 (firmware …), Apple Home hub: Apple TV / HomePod / none, TV integration: yes / no.
 What I want in the end: … Start with step 1.
 ```
 
